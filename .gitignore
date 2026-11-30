@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build & output directories
+build/
+dist/
+dist-ssr/
+coverage/
+.vite/
+
+# Environment & Secrets (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.crt
+*.p12
+*.secret
+secrets/
+credentials*.json
+service-account*.json
+
+# Cloudflare Workers / Wrangler & local D1 state
+.wrangler/
+wrangler.local.toml
+*.sqlite
+*.sqlite3
+*.db
+
+# Logs & Debug
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+bun-debug.log*
+
+# Editor & OS artifacts
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~

@@ -1,0 +1,8 @@
+{
+  "name": "ACCESS — پلتفرم مهندسی و فناوری",
+  "description": "پلتفرم پیشرفته مهندسی نرم‌افزار، معماری ابری و سیستم‌های مقیاس‌پذیر | CONNECT • BUILD • BEYOND",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
