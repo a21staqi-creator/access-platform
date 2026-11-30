@@ -1,136 +1,27 @@
-import { ArrowUpLeft, Code2, Layers3, Network, Send } from 'lucide-react';
-import { SectionHeader } from '../components/ui/SectionHeader';
+import { ArrowUpLeft, Code2, Layers3, Network, Send, Workflow, Compass } from 'lucide-react';
 import { ActionLink } from '../components/ui/Button';
 import { EditorialReveal } from '../components/motion/MotionPrimitives';
 
 const PRINCIPLES = [
-  {
-    index: '۰۱',
-    code: 'CONNECT',
-    title: 'اتصال معنادار',
-    description: 'هر همکاری با شناخت مسئله، نیاز واقعی کاربر و مسیر درست حل آن آغاز می‌شود؛ نه با انتخاب عجولانه ابزارها.',
-    icon: Network,
-  },
-  {
-    index: '۰۲',
-    code: 'BUILD',
-    title: 'ساخت دقیق و قابل اتکا',
-    description: 'محصول دیجیتال باید خوش‌ساخت، قابل توسعه و متناسب با نیاز واقعی کسب‌وکار باشد؛ از تجربه کاربری تا زیرساخت.',
-    icon: Code2,
-  },
-  {
-    index: '۰۳',
-    code: 'BEYOND',
-    title: 'فراتر از راه‌حل‌های معمول',
-    description: 'هدف ACCESS فقط تحویل یک صفحه یا ابزار نیست؛ ساخت راهکارهایی است که بتوانند همراه رشد ایده و کسب‌وکار توسعه پیدا کنند.',
-    icon: Layers3,
-  },
+  { index: '01', code: 'CONNECT', title: 'اتصال معنادار', description: 'هر پروژه با شناخت مسئله، نیاز واقعی کاربر و تعریف هدف روشن آغاز می‌شود.', icon: Network },
+  { index: '02', code: 'BUILD', title: 'ساخت دقیق و قابل اتکا', description: 'از تجربه کاربری تا زیرساخت، اجزای محصول باید منسجم، قابل نگهداری و متناسب با نیاز باشند.', icon: Code2 },
+  { index: '03', code: 'BEYOND', title: 'فراتر از راه‌حل معمول', description: 'راهکار خوب فقط نیاز امروز را پاسخ نمی‌دهد؛ مسیر توسعه و رشد آینده را هم در نظر می‌گیرد.', icon: Layers3 },
 ];
 
 export function AboutPage() {
   return (
-    <div>
-      <section className="border-b silver-hairline py-16 lg:py-22">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
-            <div className="lg:col-span-8">
-              <SectionHeader
-                index="۰۱"
-                kicker="درباره ACCESS"
-                title="ایده‌ها را به تجربه‌های دیجیتال واقعی تبدیل می‌کنیم"
-                description="ACCESS یک برند فناوری و توسعه محصولات دیجیتال است؛ با تمرکز بر طراحی و ساخت وب‌سایت، سامانه‌های اختصاصی، ابزارهای هوشمند و اتوماسیون فرایندهای کسب‌وکار."
-              />
-            </div>
-            <div className="lg:col-span-4 lg:text-end space-y-2">
-              <p className="font-display-latin text-sm tracking-[0.2em] text-[#C6F432]">CONNECT • BUILD • BEYOND</p>
-              <p className="text-xs text-[#8892A4]">از شناخت مسئله تا ساخت راهکار</p>
-            </div>
-          </div>
-
-          <EditorialReveal>
-            <div className="rounded-3xl glass-metallic p-8 sm:p-10 lg:p-12">
-              <p className="font-display-latin text-xs tracking-[0.2em] text-[#C6F432]">THE ACCESS APPROACH</p>
-              <h2 className="mt-4 max-w-3xl text-2xl sm:text-3xl font-bold leading-relaxed text-[#F1F5F9]">
-                فناوری زمانی ارزشمند است که یک مسئله واقعی را ساده‌تر، سریع‌تر و بهتر حل کند.
-              </h2>
-              <p className="mt-5 max-w-2xl text-sm sm:text-base leading-8 text-[#9CA6B8]">
-                در ACCESS روی ترکیب طراحی سنجیده، مهندسی نرم‌افزار و تجربه کاربری تمرکز می‌کنیم تا خروجی نهایی فقط زیبا نباشد؛ کاربردی، قابل اعتماد و آماده رشد هم باشد.
-              </p>
-            </div>
-          </EditorialReveal>
+    <div className="relative overflow-hidden">
+      <section className="relative isolate overflow-hidden border-b silver-hairline bg-[#06090F] py-16 sm:py-20 lg:py-24">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 access-grid-bg opacity-20" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-[#C6F432]/[0.07] blur-[130px]" />
+        <div className="relative mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:px-10">
+          <div><p className="inline-flex items-center gap-2 rounded-full border border-[#C6F432]/20 bg-[#C6F432]/[0.06] px-4 py-2 font-mono text-[10px] tracking-[.2em] text-[#C6F432]">ABOUT / ACCESS DIGITAL SYSTEMS</p><h1 className="mt-7 max-w-3xl text-4xl font-black leading-[1.4] text-white sm:text-5xl lg:text-6xl">ما فقط ایده را نمی‌بینیم؛<span className="block lime-metallic-text">برای ساختنش مسیر می‌سازیم.</span></h1><p className="mt-6 max-w-2xl text-sm leading-8 text-[#A7B1C2] sm:text-base">ACCESS در حوزه طراحی و توسعه محصولات دیجیتال فعالیت می‌کند؛ از وب‌سایت و پلتفرم اختصاصی تا ابزارهای هوشمند و اتوماسیون فرایندها.</p><div className="mt-8 flex flex-wrap gap-3"><ActionLink to="/services" variant="primary" size="lg">آشنایی با خدمات <ArrowUpLeft className="h-4 w-4" /></ActionLink><a href="https://t.me/AccessContact" target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center gap-2 rounded-xl border silver-hairline px-5 text-sm text-[#E6EBF2] hover:border-[#C6F432]/40"><Send className="h-4 w-4 text-[#C6F432]" /> ارتباط با ACCESS</a></div></div>
+          <div className="relative mx-auto w-full max-w-[500px]"><div className="absolute inset-8 rounded-full border border-[#C6F432]/15 [animation:spin_38s_linear_infinite]" /><div className="absolute inset-16 rounded-full border border-dashed border-white/10 [animation:spin_52s_linear_infinite_reverse]" /><div className="relative rounded-[2rem] border border-white/10 bg-[#0A101A]/90 p-6 shadow-[0_40px_100px_rgba(0,0,0,.5)] backdrop-blur-xl sm:p-8"><div className="flex items-center justify-between border-b border-white/10 pb-5"><span className="font-mono text-[10px] tracking-[.2em] text-[#C6F432]">OUR OPERATING PRINCIPLE</span><Compass className="h-4 w-4 text-[#C6F432]" /></div><div className="py-12 text-center"><div className="mx-auto flex h-28 w-28 rotate-45 items-center justify-center rounded-[2rem] border border-[#C6F432]/45 bg-[#C6F432]/[0.07] shadow-[0_0_75px_-25px_rgba(198,244,50,.6)]"><span className="-rotate-45 font-display-latin text-5xl font-black text-white">A<span className="text-[#C6F432]">.</span></span></div><p className="mt-10 font-display-latin text-sm tracking-[.22em] text-white">CONNECT <span className="text-[#C6F432]">•</span> BUILD <span className="text-[#C6F432]">•</span> BEYOND</p><p className="mt-3 text-xs leading-7 text-[#8F9BAD]">از شناخت نیاز تا تجربه‌ای که کار می‌کند.</p></div><div className="grid grid-cols-3 gap-2 border-t border-white/[0.08] pt-4">{['DISCOVER','DESIGN','DELIVER'].map(s=><div key={s} className="rounded-lg bg-white/[0.035] py-3 text-center font-mono text-[9px] tracking-[.12em] text-[#AAB5C4]">{s}</div>)}</div></div></div>
         </div>
       </section>
-
-      <section className="border-b silver-hairline bg-[#070B13]/80 py-16 lg:py-22">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
-          <SectionHeader index="۰۲" kicker="اصول ACCESS" title="سه اصل در مسیر ساخت هر محصول" />
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {PRINCIPLES.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <EditorialReveal key={item.code} delay={idx * 0.06}>
-                  <article className="h-full rounded-3xl glass-smoked p-7 space-y-5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-sm text-[#C6F432]">{item.index}</span>
-                      <Icon className="h-5 w-5 text-[#C6F432]" aria-hidden="true" />
-                    </div>
-                    <p className="font-display-latin text-xs tracking-[0.18em] text-[#8892A4]">{item.code}</p>
-                    <h3 className="text-lg font-bold text-[#F1F5F9]">{item.title}</h3>
-                    <p className="text-sm leading-8 text-[#9CA6B8]">{item.description}</p>
-                  </article>
-                </EditorialReveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="border-b silver-hairline py-16 lg:py-22">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <SectionHeader
-            index="۰۳"
-            kicker="بنیان‌گذار"
-            title="پشت ACCESS"
-            description="مسیر و چشم‌انداز ACCESS با راهبری بنیان‌گذار آن شکل گرفته است."
-          />
-          <EditorialReveal>
-            <div className="mt-8 max-w-3xl rounded-3xl glass-metallic p-7 sm:p-9">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border silver-hairline bg-[#0A101C] font-display-latin text-2xl font-bold text-[#C6F432]">
-                  MT
-                </div>
-                <div>
-                  <p className="text-xl font-bold text-[#F1F5F9]">محمدتقی قدرتی کلاتی</p>
-                  <p className="mt-1 text-sm text-[#C6F432]">بنیان‌گذار ACCESS</p>
-                  <p className="mt-3 text-sm leading-7 text-[#9CA6B8]">
-                    تمرکز بر طراحی محصولات دیجیتال، توسعه سامانه‌های نرم‌افزاری و تبدیل ایده‌ها به راهکارهای کاربردی.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </EditorialReveal>
-        </div>
-      </section>
-
-      <section className="py-16 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl glass-metallic p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <h2 className="text-xl sm:text-2xl font-bold text-[#F1F5F9]">ایده‌ای برای ساختن دارید؟</h2>
-              <p className="text-sm text-[#9CA6B8]">بیایید درباره مسئله و راهکار مناسب آن گفتگو کنیم.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <ActionLink to="/request" variant="primary" size="md">
-                <span>ثبت درخواست پروژه</span>
-                <ArrowUpLeft className="h-4 w-4" aria-hidden="true" />
-              </ActionLink>
-              <a href="https://t.me/AccessContact" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border silver-hairline px-4 text-sm text-[#E6EBF2] hover:border-[#C6F432]/60 transition-colors">
-                <Send className="h-4 w-4 text-[#C6F432]" /> گفتگو در تلگرام
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
+      <section className="border-b silver-hairline bg-[#080C13] py-16 sm:py-20"><div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10"><div className="mb-9 max-w-2xl"><p className="font-mono text-[10px] tracking-[.24em] text-[#C6F432]">THE ACCESS METHOD</p><h2 className="mt-3 text-2xl font-black text-white sm:text-3xl">سه اصل در مسیر ساخت هر محصول</h2></div><div className="grid gap-4 md:grid-cols-3">{PRINCIPLES.map((item,i)=>{const Icon=item.icon;return <EditorialReveal key={item.code} delay={i*.06}><article className="h-full rounded-2xl border border-white/[0.09] bg-[#0B111B] p-6 transition-all hover:-translate-y-1 hover:border-[#C6F432]/30"><div className="flex items-center justify-between"><span className="font-mono text-xs text-[#C6F432]">{item.index}</span><Icon className="h-5 w-5 text-[#C6F432]" /></div><p className="mt-7 font-mono text-[10px] tracking-[.2em] text-[#7D899C]">{item.code}</p><h3 className="mt-3 text-lg font-bold text-white">{item.title}</h3><p className="mt-3 text-sm leading-8 text-[#9BA7B8]">{item.description}</p></article></EditorialReveal>})}</div></div></section>
+      <section className="border-b silver-hairline py-16 sm:py-20"><div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10"><div className="grid gap-10 lg:grid-cols-[.65fr_1.35fr] lg:items-center"><div><p className="font-mono text-[10px] tracking-[.22em] text-[#C6F432]">FOUNDER / ACCESS</p><h2 className="mt-3 text-2xl font-black text-white">پشت این مسیر</h2></div><div className="rounded-[1.8rem] border border-white/10 bg-[linear-gradient(135deg,rgba(196,204,216,.1),rgba(9,13,22,.88)_48%)] p-7 sm:p-9"><div className="flex flex-col gap-5 sm:flex-row sm:items-center"><div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#C6F432]/25 bg-[#0A101C] font-display-latin text-2xl font-bold text-[#C6F432]">MT</div><div><p className="text-xl font-bold text-white">محمدتقی قدرتی کلاتی</p><p className="mt-1 text-sm text-[#C6F432]">بنیان‌گذار ACCESS</p><p className="mt-3 text-sm leading-7 text-[#9BA7B8]">تمرکز بر طراحی محصولات دیجیتال، توسعه سامانه‌های نرم‌افزاری و تبدیل ایده‌ها به راهکارهای کاربردی.</p></div></div></div></div></div></section>
+      <section className="py-16 sm:py-20"><div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10"><div className="rounded-[2rem] border border-[#C6F432]/20 bg-[radial-gradient(ellipse_at_10%_0%,rgba(198,244,50,.1),transparent_45%),#0A101A] p-7 sm:p-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-mono text-[10px] tracking-[.2em] text-[#C6F432]">HAVE AN IDEA?</p><h2 className="mt-3 text-xl font-bold text-white sm:text-2xl">بیایید چیزی کاربردی بسازیم.</h2><p className="mt-2 text-sm text-[#9BA7B8]">از تعریف مسئله تا انتخاب مسیر اجرا، گفتگو را شروع کنیم.</p></div><ActionLink to="/request" variant="primary" size="lg">شروع یک پروژه <ArrowUpLeft className="h-4 w-4" /></ActionLink></div></div></section>
     </div>
   );
 }
