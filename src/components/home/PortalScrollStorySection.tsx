@@ -23,6 +23,10 @@ export function PortalScrollStorySection() {
   const phaseOne = useTransform(scrollYProgress, [0, 0.12, 0.34, 0.48], [1, 1, 0, 0]);
   const phaseTwo = useTransform(scrollYProgress, [0.28, 0.43, 0.64, 0.78], [0, 1, 1, 0]);
   const phaseThree = useTransform(scrollYProgress, [0.58, 0.73, 1], [0, 1, 1]);
+  const phaseYOne = useTransform(scrollYProgress, [0, 0.18], [18, 0]);
+  const phaseYTwo = useTransform(scrollYProgress, [0.28, 0.46], [18, 0]);
+  const phaseYThree = useTransform(scrollYProgress, [0.58, 0.76], [18, 0]);
+  const phaseY = [phaseYOne, phaseYTwo, phaseYThree];
 
   return (
     <section
@@ -53,11 +57,11 @@ export function PortalScrollStorySection() {
               {phases.map((phase, index) => {
                 const Icon = phase.icon;
                 const opacity = [phaseOne, phaseTwo, phaseThree][index];
-                const y = reduced ? 0 : useTransform(scrollYProgress, [index * 0.28, Math.min(1, index * 0.28 + 0.18)], [18, 0]);
+                const y = phaseY[index];
                 return (
                   <motion.div
                     key={phase.code}
-                    style={{ opacity: reduced ? 1 : opacity, y }}
+                    style={reduced ? undefined : { opacity, y }}
                     className="absolute inset-x-0 top-0 space-y-3"
                   >
                     <div className="flex items-center gap-3">
