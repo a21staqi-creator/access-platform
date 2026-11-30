@@ -137,10 +137,16 @@ export async function callWorkersApi<T>(
       data: (json?.data ?? json) as T,
     };
   } catch (error) {
-    const message =
-      error instanceof Error && error.name === 'AbortError'
-        ? 'زمان انتظار پاسخ از سرور به پایان رسید.'
-        : 'ارتباط با سرویس Cloudflare Workers برقرار نشد.';
+    // Keep diagnostics useful without ever exposing request bodies or credentials.
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'unknown-origin';
+    const target = API_BASE_URL.replace(/\/$/, '') + endpoint;
+    const isTimeout = error instanceof Error && error.name === 'AbortError';
+    const detail = error instanceof Error ? error.message : String(error);
+    const message = isTimeout
+      ? 'زمان انتظار پاسخ از سرور به پایان رسید. درخواست به API ارسال شد اما در مهلت تعیین‌شده پاسخی دریافت نشد.'
+      : error instanceof TypeError
+        ? 'مرورگر نتوانست به API وصل شود یا پاسخ را به‌دلیل CORS بخواند. مبدأ سایت: ' + origin + ' | مقصد: ' + target + ' | جزئیات مرورگر: ' + (detail || 'بدون جزئیات')
+        : 'خطا هنگام ارتباط با API. مبدأ سایت: ' + origin + ' | مقصد: ' + target + ' | جزئیات: ' + detail;
     return {
       ok: false,
       mode,
