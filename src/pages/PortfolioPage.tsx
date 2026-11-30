@@ -46,8 +46,8 @@ export function PortfolioPage() {
           <SectionHeader
             index="۰۱"
             kicker="نمونه‌کارها و مطالعات موردی"
-            title="پروژه‌های مهندسی‌شده با خروجی قابل اندازه‌گیری"
-            description="هر پروژه دارای صفحه اختصاصی مطالعه موردی، بررسی چالش، ساختار معماری و نتایج واقعی است."
+            title="نمونه‌های عملی، محصولات و تجربه‌های توسعه"
+            description="در این بخش محصولات داخلی و تجربه‌های عملی معرفی می‌شوند؛ وضعیت توسعه هر مورد و فناوری‌های استفاده‌شده شفاف درج شده است."
           />
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
