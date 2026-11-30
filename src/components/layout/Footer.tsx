@@ -7,7 +7,7 @@ interface FooterProps {
 
 export function Footer({ onOpenCommand }: FooterProps) {
   return (
-    <footer className="relative z-20 border-t silver-hairline glass-smoked">
+    <footer className="relative z-20 border-t silver-hairline glass-smoked pb-20 md:pb-0">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="md:col-span-4 space-y-4">
