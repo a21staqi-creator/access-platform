@@ -67,8 +67,9 @@ export function Navbar({ onOpenCommand }: NavbarProps) {
             setMobileMenuOpen(false);
             setOpenDropdown(null);
           }}
-          className="font-display-latin text-xl font-bold tracking-[0.16em] text-[#F1F5F9] whitespace-nowrap shrink-0 hover:text-[#C6F432] transition-colors duration-150"
+          className="inline-flex items-center gap-3 font-display-latin text-xl font-bold tracking-[0.16em] text-[#F1F5F9] whitespace-nowrap shrink-0 hover:text-[#C6F432] transition-colors duration-150"
         >
+          <span className="flex h-8 w-8 rotate-45 items-center justify-center rounded-lg border border-[#C6F432]/50 bg-[#C6F432]/[0.07]"><span className="-rotate-45 text-base">A</span></span>
           ACCESS
         </Link>
 
@@ -77,6 +78,9 @@ export function Navbar({ onOpenCommand }: NavbarProps) {
           aria-label="ناوبری اصلی"
           className="hidden md:flex items-center gap-5 text-[13px] font-medium text-[#9CA6B8] xl:gap-6 xl:text-sm"
         >
+          <NavLink to="/" end onClick={() => setOpenDropdown(null)} className={({ isActive }) => `relative whitespace-nowrap py-1.5 transition-colors ${isActive ? 'text-white' : 'hover:text-white'}`}>
+            {({ isActive }) => <><span>خانه</span>{isActive && <motion.span layoutId="access-nav-active" className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[#C6F432]" />}</>}
+          </NavLink>
           {/* Services Dropdown */}
           <div className="relative">
             <button
