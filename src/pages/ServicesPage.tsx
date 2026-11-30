@@ -53,12 +53,34 @@ export function ServicesPage() {
       {/* Page Header */}
       <section className="border-b silver-hairline py-16 lg:py-22">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-          <SectionHeader
-            index="۰۱"
-            kicker="خدمات مهندسی ACCESS"
-            title="طراحی، پیاده‌سازی و پایدارسازی سیستم‌های نرم‌افزاری مدرن"
-            description="هر سرویس با خروجی‌های فنی مشخص، کد مالکیت‌شده توسط کارفرما و زمان‌بندی شفاف ارائه می‌شود."
-          />
+          <div className="relative overflow-hidden rounded-[2rem] border border-white/[0.09] bg-[#090E17] px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
+            <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-28 h-80 w-80 rounded-full border border-[#C6F432]/15">
+              <div className="absolute inset-8 rounded-full border border-white/[0.07]" />
+              <div className="absolute inset-16 rounded-full border border-white/[0.07]" />
+              <div className="absolute left-1/2 top-0 h-3 w-3 rounded-full bg-[#C6F432] shadow-[0_0_30px_8px_rgba(198,244,50,.3)]" />
+            </div>
+            <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+              <div className="max-w-3xl space-y-6">
+                <div className="flex items-center gap-3 text-[10px] font-mono tracking-[0.28em] text-[#C6F432]">
+                  <span className="h-px w-8 bg-[#C6F432]" /> ACCESS / CAPABILITIES
+                </div>
+                <h1 className="text-3xl font-black leading-[1.45] text-[#F1F5F9] sm:text-5xl lg:text-6xl">
+                  ما فقط سرویس ارائه نمی‌کنیم؛
+                  <span className="block metallic-text">سیستم می‌سازیم.</span>
+                </h1>
+                <p className="max-w-2xl text-sm leading-8 text-[#A7B1C2] sm:text-base">
+                  از ایده و معماری تا توسعه و استقرار؛ هر قابلیت، بخشی از یک اکوسیستم مهندسی‌شده است.
+                </p>
+              </div>
+              <div className="relative flex items-end justify-between gap-5 border-t border-white/10 pt-5 lg:min-w-44 lg:flex-col lg:items-end lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                <span className="font-mono text-[10px] tracking-[0.24em] text-[#7D8798]">EXPLORE THE SYSTEM</span>
+                <span className="font-display-latin text-6xl font-semibold leading-none text-[#C6F432]">01<span className="text-xl text-white/35"> / 04</span></span>
+              </div>
+            </div>
+            <div className="relative mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.08] pt-5 text-[10px] tracking-[0.16em] text-[#7D8798]">
+              <span>ARCHITECTURE</span><span className="text-[#C6F432]">✳</span><span>ENGINEERING</span><span className="text-[#C6F432]">✳</span><span>DEPLOYMENT</span><span className="mr-auto text-[#C6F432]">SCROLL TO EXPLORE ↓</span>
+            </div>
+          </div>
 
           {/* Interactive Segmented Category Filter */}
           <div
@@ -94,17 +116,18 @@ export function ServicesPage() {
 
       {/* Services Grid */}
       <section className="border-b silver-hairline bg-[#070B13]/75 py-16 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 gap-5 md:grid-cols-2">
           {filteredServices.map((service, idx) => (
             <EditorialReveal key={service.id} delay={idx * 0.05}>
               <article
-                className={`h-full flex flex-col justify-between rounded-3xl p-7 sm:p-9 transition-colors ${
+                className={`group relative h-full flex flex-col justify-between overflow-hidden rounded-[1.8rem] p-7 sm:p-9 transition-all duration-500 hover:-translate-y-1 ${
                   service.isFeatured
                     ? 'glass-metallic hover:border-[#C6F432]/40'
                     : 'glass-smoked hover:border-[#C4CCD8]/35'
                 }`}
               >
-                <div className="space-y-4">
+                <div className="pointer-events-none absolute -left-12 -top-12 h-36 w-36 rounded-full border border-[#C6F432]/[0.08] transition-transform duration-700 group-hover:scale-125" />
+                <div className="relative space-y-4">
                   <div className="flex items-center justify-between gap-4 text-xs text-[#8892A4]">
                     <span>
                       <span className="tabular-nums text-[#C6F432] font-semibold">
@@ -116,7 +139,7 @@ export function ServicesPage() {
                   </div>
 
                   <div>
-                    <h2 className="text-xl sm:text-2xl font-bold text-[#F1F5F9]">
+                    <h2 className="text-xl sm:text-2xl font-bold text-[#F1F5F9] transition-colors group-hover:text-[#C6F432]">
                       <Link
                         to={`/services/${service.slug}`}
                         className="hover:text-[#C6F432] transition-colors"
