@@ -55,6 +55,16 @@ export function HeroSection() {
           <p className="mx-auto max-w-lg text-sm leading-8 text-[#A0AABA] sm:text-base lg:mx-0">
             از وب‌سایت و ربات تا ابزارهای هوشمند؛ ACCESS ایده‌ها را به محصولاتی ساده، کاربردی و خوش‌ساخت تبدیل می‌کند.
           </p>
+          <div className="mx-auto flex max-w-lg items-center justify-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 py-3 text-center lg:mx-0 lg:justify-start lg:text-right">
+            <span className="h-8 w-1 shrink-0 rounded-full bg-[#C6F432]" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white">{active.label}</p>
+              <p className="mt-1 text-[11px] leading-5 text-[#8F9BAC]">{active.text}</p>
+            </div>
+            <Link to={active.route} className="mr-auto inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[#C6F432]">
+              جزئیات <ArrowUpLeft className="h-3 w-3" />
+            </Link>
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             <ActionLink to="/request" variant="primary" size="lg">
               شروع یک پروژه <ArrowUpLeft className="h-4 w-4" aria-hidden="true" />
@@ -130,13 +140,6 @@ export function HeroSection() {
                 </motion.button>
               );
             })}
-            <div className="absolute bottom-[1%] left-1/2 z-10 w-[min(82%,360px)] -translate-x-1/2 rounded-2xl border border-white/10 bg-[#080D15]/90 px-4 py-3 text-center shadow-2xl backdrop-blur-xl">
-              <p className="text-xs font-bold text-white">{active.label}</p>
-              <p className="mt-1 text-[10px] leading-5 text-[#98A3B3]">{active.text}</p>
-              <Link to={active.route} className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-[#C6F432]">
-                کشف این مسیر <ArrowUpLeft className="h-3 w-3" />
-              </Link>
-            </div>
           </motion.div>
         </div>
 
