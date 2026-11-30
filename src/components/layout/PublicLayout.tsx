@@ -13,8 +13,16 @@ interface PublicLayoutProps {
 
 export function PublicLayout({ children }: PublicLayoutProps) {
   const [commandOpen, setCommandOpen] = useState(false);
+  const [showPortalTransition, setShowPortalTransition] = useState(false);
   const location = useLocation();
   const prefersReduced = useReducedMotion();
+
+  useEffect(() => {
+    if (prefersReduced) return;
+    setShowPortalTransition(true);
+    const transitionTimer = window.setTimeout(() => setShowPortalTransition(false), 760);
+    return () => window.clearTimeout(transitionTimer);
+  }, [location.pathname, prefersReduced]);
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
@@ -31,6 +39,22 @@ export function PublicLayout({ children }: PublicLayoutProps) {
     <div className="relative min-h-screen flex flex-col bg-[#05070B] text-[#E6EBF2] access-ambient-canvas overflow-x-clip">
       <ScrollProgressBar />
       <DesktopSpotlight />
+      {showPortalTransition && !prefersReduced && (
+        <motion.div
+          key={location.pathname}
+          aria-hidden="true"
+          initial={{ scaleY: 0 }}
+          animate={{ scaleY: [0, 1, 0] }}
+          transition={{ duration: 0.72, times: [0, 0.46, 1], ease: [0.76, 0, 0.24, 1] }}
+          style={{ transformOrigin: 'top center' }}
+          className="pointer-events-none fixed inset-0 z-[80] flex items-center justify-center bg-[#C6F432] text-[#05070B]"
+        >
+          <div className="flex flex-col items-center gap-3">
+            <span className="font-display-latin text-4xl font-black tracking-[0.24em]">ACCESS<span className="opacity-40">/</span></span>
+            <span className="font-mono text-[9px] tracking-[0.34em]">CONNECT • BUILD • BEYOND</span>
+          </div>
+        </motion.div>
+      )}
       <Navbar onOpenCommand={() => setCommandOpen(true)} />
       <motion.main
         key={location.pathname}
