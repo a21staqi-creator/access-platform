@@ -75,7 +75,7 @@ export function Navbar({ onOpenCommand }: NavbarProps) {
         {/* Zone 2: 5 concise single-line nav items */}
         <nav
           aria-label="ناوبری اصلی"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-[#9CA6B8]"
+          className="hidden md:flex items-center gap-5 text-[13px] font-medium text-[#9CA6B8] xl:gap-6 xl:text-sm"
         >
           {/* Services Dropdown */}
           <div className="relative">
@@ -138,6 +138,21 @@ export function Navbar({ onOpenCommand }: NavbarProps) {
               )}
             </AnimatePresence>
           </div>
+
+          <NavLink
+            to="/universe"
+            onClick={() => setOpenDropdown(null)}
+            className={({ isActive }) =>
+              `relative whitespace-nowrap shrink-0 py-1.5 transition-colors duration-150 ${isActive ? 'text-[#F1F5F9]' : 'hover:text-[#F1F5F9]'}`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span>دنیای ACCESS</span>
+                {isActive && <motion.span layoutId="access-nav-active" className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[#C6F432]" />}
+              </>
+            )}
+          </NavLink>
 
           <NavLink
             to="/portfolio"
@@ -315,7 +330,7 @@ export function Navbar({ onOpenCommand }: NavbarProps) {
             <nav aria-label="منوی موبایل" className="flex flex-col gap-1.5">
               {[
                 { to: '/', label: 'صفحه اصلی' },
-                { to: '/services', label: 'خدمات مهندسی' },
+                { to: '/services', label: 'خدمات مهندسی' },\n                { to: '/universe', label: 'دنیای تعاملی ACCESS' },
                 { to: '/portfolio', label: 'نمونه‌کارها' },
                 { to: '/about', label: 'درباره ما' },
                 { to: '/contact', label: 'تماس با ما' },
