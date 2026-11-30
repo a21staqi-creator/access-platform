@@ -87,9 +87,9 @@ export function HeroSection() {
                 transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
                 className="text-[clamp(2.25rem,4.4vw,3.95rem)] font-extrabold leading-[1.16] tracking-tight text-[#F1F5F9]"
               >
-                معماری پلتفرم‌های{' '}
-                <span className="metallic-text">نسل آینده</span>{' '}
-                در لبه شبکه و فضای شیشه‌ای
+                از ایده‌های پیچیده تا{' '}
+                <span className="metallic-text">محصولات دیجیتال</span>{' '}
+                قابل اتکا و مقیاس‌پذیر
               </motion.h1>
 
               <motion.p
@@ -98,7 +98,7 @@ export function HeroSection() {
                 transition={{ duration: 0.6, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
                 className="text-base sm:text-lg leading-[1.9] text-[#9CA6B8] max-w-xl"
               >
-                ACCESS یک استودیو و پلتفرم مهندسی فناوری است که سامانه‌های ابری، ربات‌های هوشمند، اتوماسیون سازمانی و پورتال‌های کارفرما را با استاندارد طولانی‌مدت طراحی و اجرا می‌کند.
+                در ACCESS ایده را به تجربه‌ای واقعی تبدیل می‌کنیم؛ از وب‌اپلیکیشن و پنل مدیریتی تا ربات تلگرامی، اتوماسیون و زیرساخت ابری. با تمرکز بر طراحی دقیق، توسعه قابل نگهداری و تجربه روان در موبایل و دسکتاپ.
               </motion.p>
             </div>
 
@@ -262,7 +262,7 @@ export function HeroSection() {
                     CONNECT • BUILD • BEYOND
                   </p>
                   <p className="text-sm sm:text-base font-semibold text-[#F1F5F9]">
-                    از معماری هسته تا پنل کارفرما و مدیریت در یک پلتفرم یکپارچه
+                    از طراحی تجربه تا پیاده‌سازی محصول، همه‌چیز با یک نگاه یکپارچه
                   </p>
                 </div>
 
