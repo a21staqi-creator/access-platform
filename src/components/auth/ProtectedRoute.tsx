@@ -10,9 +10,12 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isInitializing } = useAuth();
   const location = useLocation();
 
+  if (isInitializing) {
+    return <div className="min-h-[60vh] flex items-center justify-center bg-[#05070B] p-6"><div className="rounded-2xl glass-smoked px-6 py-5 text-center space-y-3"><div className="mx-auto h-7 w-7 rounded-full border-2 border-[#C6F432]/25 border-t-[#C6F432] animate-spin" /><p className="text-xs text-[#9CA6B8]">در حال بازیابی نشست امن شما…</p></div></div>;
+  }
   if (!isAuthenticated || !user) {
     return (
       <Navigate
