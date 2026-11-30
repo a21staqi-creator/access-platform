@@ -7,7 +7,7 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { ArrowUpLeft, Layers, Cpu, Lock } from 'lucide-react';
+import { ArrowUpLeft, ArrowDown, Layers, Cpu, Lock } from 'lucide-react';
 import { HERO_MEDIA, HOME_PROOF_METRICS } from '../../data/catalog';
 import { ActionLink } from '../ui/Button';
 import { MagneticWrapper } from '../motion/MotionPrimitives';
@@ -277,6 +277,27 @@ export function HeroSection() {
             </motion.div>
           </div>
         </div>
+
+        <motion.button
+          type="button"
+          onClick={() => document.getElementById('universe')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          initial={prefersReduced ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.55, duration: 0.5 }}
+          className="group mt-10 mx-auto flex items-center gap-4 rounded-full border border-white/10 bg-white/[0.025] px-5 py-3 text-xs text-[#9CA6B8] transition-all hover:border-[#C6F432]/35 hover:bg-[#C6F432]/[0.04] hover:text-[#F1F5F9]"
+        >
+          <span className="font-mono text-[10px] tracking-[0.2em] text-[#C6F432]">SCROLL TO EXPLORE</span>
+          <span className="h-px w-8 bg-gradient-to-l from-[#C6F432]/70 to-transparent transition-all group-hover:w-14" />
+          <span>جهان ACCESS را کشف کن</span>
+          <motion.span
+            aria-hidden="true"
+            animate={prefersReduced ? undefined : { y: [0, 5, 0] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-[#C6F432]/30 text-[#C6F432]"
+          >
+            <ArrowDown className="h-3.5 w-3.5" />
+          </motion.span>
+        </motion.button>
 
         {/* Full-Width 4-Column Proof Strip Below Split */}
         <motion.div
