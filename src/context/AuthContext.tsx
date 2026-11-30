@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { INITIAL_USERS } from '../data/catalog';
 import {
   UserRole,
@@ -15,6 +15,7 @@ interface AuthActionResult {
 interface AuthContextValue {
   session: AuthSession | null;
   isAuthenticated: boolean;
+  isInitializing: boolean;
   user: UserAccount | null;
   adapterMode: 'cloudflare-worker' | 'ui-preview';
   loginWithWorkers: (email: string, password: string) => Promise<AuthActionResult>;
@@ -38,6 +39,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Held strictly in React memory — never persisted in localStorage
   const [session, setSession] = useState<AuthSession | null>(null);
   const adapterMode = getAdapterMode();
+  const [isInitializing, setIsInitializing] = useState(adapterMode === 'cloudflare-worker');
+  useEffect(() => {
+    if (adapterMode !== 'cloudflare-worker') {
+      setIsInitializing(false);
+      return;
+    }
+    let active = true;
+    callWorkersApi<AuthSession>(WORKERS_ENDPOINTS.authMe, { method: 'GET', timeoutMs: 10000 })
+      .then((res) => { if (active) setSession(res.ok && res.data ? res.data : null); })
+      .catch(() => { if (active) setSession(null); })
+      .finally(() => { if (active) setIsInitializing(false); });
+    return () => { active = false; };
+  }, [adapterMode]);
 
   async function loginWithWorkers(
     email: string,
@@ -204,6 +218,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         session,
         isAuthenticated: session !== null,
+        isInitializing,
         user: session?.user ?? null,
         adapterMode,
         loginWithWorkers,
