@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
+import { House, Layers3, BriefcaseBusiness, CircleUserRound } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
@@ -36,11 +37,27 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         initial={prefersReduced ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-20 flex-1"
+        className="relative z-20 flex-1 pb-20 md:pb-0"
       >
         {children}
       </motion.main>
       <Footer onOpenCommand={() => setCommandOpen(true)} />
+      <nav aria-label="ناوبری سریع موبایل" className="fixed inset-x-0 bottom-0 z-50 border-t border-white/[0.09] bg-[#070B13]/95 px-3 pt-2 backdrop-blur-2xl md:hidden" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)' }}>
+        <div className="mx-auto grid max-w-lg grid-cols-4 gap-1">
+          <NavLink to="/" end className={({ isActive }) => isActive ? 'flex min-h-[3.4rem] flex-col items-center justify-center gap-1 rounded-xl bg-[#C6F432]/[0.09] text-[10px] font-medium text-[#C6F432]' : 'flex min-h-[3.4rem] flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium text-[#8993A5]'}>
+            <House className="h-[18px] w-[18px]" aria-hidden="true" /><span>خانه</span>
+          </NavLink>
+          <NavLink to="/services" className={({ isActive }) => isActive ? 'flex min-h-[3.4rem] flex-col items-center justify-center gap-1 rounded-xl bg-[#C6F432]/[0.09] text-[10px] font-medium text-[#C6F432]' : 'flex min-h-[3.4rem] flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium text-[#8993A5]'}>
+            <Layers3 className="h-[18px] w-[18px]" aria-hidden="true" /><span>خدمات</span>
+          </NavLink>
+          <NavLink to="/portfolio" className={({ isActive }) => isActive ? 'flex min-h-[3.4rem] flex-col items-center justify-center gap-1 rounded-xl bg-[#C6F432]/[0.09] text-[10px] font-medium text-[#C6F432]' : 'flex min-h-[3.4rem] flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium text-[#8993A5]'}>
+            <BriefcaseBusiness className="h-[18px] w-[18px]" aria-hidden="true" /><span>نمونه‌کار</span>
+          </NavLink>
+          <NavLink to="/login" className={({ isActive }) => isActive ? 'flex min-h-[3.4rem] flex-col items-center justify-center gap-1 rounded-xl bg-[#C6F432]/[0.09] text-[10px] font-medium text-[#C6F432]' : 'flex min-h-[3.4rem] flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium text-[#8993A5]'}>
+            <CircleUserRound className="h-[18px] w-[18px]" aria-hidden="true" /><span>حساب من</span>
+          </NavLink>
+        </div>
+      </nav>
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
     </div>
   );
