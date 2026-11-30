@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowUpLeft, Bot, Braces, Code2, Layers3, Orbit, Sparkles, Workflow, Zap } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { QuickServicesSection } from '../components/home/QuickServicesSection';
 import { ProjectShowcaseSection } from '../components/home/ProjectShowcaseSection';
 import { FinalExperienceSection } from '../components/home/FinalExperienceSection';
 
@@ -117,6 +116,20 @@ export function HomePage() {
         </div>
       </section>
 
+      <section className="border-b border-white/[0.07] bg-[#080C13] py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+          <div className="mb-9 max-w-2xl"><p className="font-mono text-[10px] tracking-[.25em] text-[#C6F432]">HOW WE BUILD</p><h2 className="mt-3 text-2xl font-black text-white sm:text-3xl">از ایده تا اجرای واقعی، مرحله‌به‌مرحله.</h2><p className="mt-3 text-sm leading-7 text-[#929EAF]">هر پروژه با شناخت مسئله شروع می‌شود و با تحویل روشن و قابل پیگیری ادامه پیدا می‌کند.</p></div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { n: '01', title: 'شناخت نیاز', text: 'هدف، مخاطب و مسئله اصلی پروژه را دقیق می‌کنیم.' },
+              { n: '02', title: 'طراحی معماری', text: 'ساختار فنی و مسیر تجربه کاربر را مشخص می‌کنیم.' },
+              { n: '03', title: 'توسعه و آزمون', text: 'راهکار را می‌سازیم و رفتار آن را بررسی می‌کنیم.' },
+              { n: '04', title: 'استقرار و پشتیبانی', text: 'نسخه نهایی را منتشر می‌کنیم و مسیر بهبود را ادامه می‌دهیم.' },
+            ].map((step) => <div key={step.n} className="relative rounded-2xl border border-white/[0.09] bg-[#0B111B] p-5 sm:p-6"><span className="font-mono text-xs tracking-[.18em] text-[#C6F432]">{step.n} / PROCESS</span><h3 className="mt-7 text-base font-bold text-white">{step.title}</h3><p className="mt-2 text-xs leading-7 text-[#929EAF]">{step.text}</p></div>)}
+          </div>
+        </div>
+      </section>
+
       <section className="relative overflow-hidden border-b border-white/[0.07] bg-[#05070B] py-20 sm:py-24">
         <div aria-hidden="true" className="pointer-events-none absolute -left-24 top-0 h-96 w-96 rounded-full bg-[#C6F432]/[0.07] blur-[120px]" />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center lg:px-10">
@@ -128,7 +141,6 @@ export function HomePage() {
         </div>
       </section>
 
-      <QuickServicesSection />
       <ProjectShowcaseSection />
       <FinalExperienceSection />
     </div>
