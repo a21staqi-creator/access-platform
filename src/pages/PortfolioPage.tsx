@@ -43,12 +43,34 @@ export function PortfolioPage() {
       {/* Header & Controls */}
       <section className="border-b silver-hairline py-16 lg:py-22">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-          <SectionHeader
-            index="۰۱"
-            kicker="نمونه‌کارها و مطالعات موردی"
-            title="نمونه‌های عملی، محصولات و تجربه‌های توسعه"
-            description="در این بخش محصولات داخلی و تجربه‌های عملی معرفی می‌شوند؛ وضعیت توسعه هر مورد و فناوری‌های استفاده‌شده شفاف درج شده است."
-          />
+          <div className="relative overflow-hidden rounded-[2rem] border border-white/[0.09] bg-[#090E17] px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full border border-[#C6F432]/15">
+              <div className="absolute inset-9 rounded-full border border-white/[0.07]" />
+              <div className="absolute inset-[4.5rem] rounded-full border border-white/[0.07]" />
+              <div className="absolute bottom-10 left-8 h-2.5 w-2.5 rounded-full bg-[#C6F432] shadow-[0_0_28px_8px_rgba(198,244,50,.25)]" />
+            </div>
+            <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+              <div className="max-w-3xl space-y-6">
+                <div className="flex items-center gap-3 text-[10px] font-mono tracking-[0.28em] text-[#C6F432]">
+                  <span className="h-px w-8 bg-[#C6F432]" /> ACCESS / FIELD NOTES
+                </div>
+                <h1 className="text-3xl font-black leading-[1.45] text-[#F1F5F9] sm:text-5xl lg:text-6xl">
+                  ایده‌ها وقتی واقعی می‌شوند،
+                  <span className="block metallic-text">که ساخته شوند.</span>
+                </h1>
+                <p className="max-w-2xl text-sm leading-8 text-[#A7B1C2] sm:text-base">
+                  اینجا ردپای تجربه‌های عملی ACCESS را می‌بینید؛ از محصولات در حال توسعه تا گردش‌کارهایی که واقعاً ساخته و آزمایش شده‌اند.
+                </p>
+              </div>
+              <div className="relative flex items-end justify-between gap-5 border-t border-white/10 pt-5 lg:min-w-44 lg:flex-col lg:items-end lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                <span className="font-mono text-[10px] tracking-[0.24em] text-[#7D8798]">SELECTED BUILDS</span>
+                <span className="font-display-latin text-6xl font-semibold leading-none text-[#C6F432]">{String(portfolio.length).padStart(2, '0')}<span className="text-xl text-white/35"> / 03</span></span>
+              </div>
+            </div>
+            <div className="relative mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.08] pt-5 text-[10px] tracking-[0.16em] text-[#7D8798]">
+              <span>CONCEPT</span><span className="text-[#C6F432]">✳</span><span>BUILD</span><span className="text-[#C6F432]">✳</span><span>ITERATE</span><span className="mr-auto text-[#C6F432]">EXPLORE THE BUILDS ↓</span>
+            </div>
+          </div>
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div
@@ -125,7 +147,7 @@ export function PortfolioPage() {
                 return (
                   <EditorialReveal key={project.id} delay={idx * 0.05} className={colSpan}>
                     <article
-                      className={`h-full group flex flex-col justify-between rounded-3xl overflow-hidden transition-colors ${
+                      className={`h-full group relative flex flex-col justify-between overflow-hidden rounded-[1.8rem] transition-all duration-500 hover:-translate-y-1 ${
                         project.featuredSpan === 'wide'
                           ? 'glass-metallic hover:border-[#C6F432]/40'
                           : 'glass-smoked hover:border-[#C4CCD8]/35'
@@ -141,7 +163,8 @@ export function PortfolioPage() {
                             className="border-0 border-b silver-hairline"
                           />
                         </Link>
-                        <div className="p-6 sm:p-7 space-y-3">
+                        <div className="relative p-6 sm:p-7 space-y-3">
+                          <div className="absolute left-6 top-6 font-mono text-[9px] tracking-[0.18em] text-[#C6F432]/70">CASE / {String(idx + 1).padStart(2, '0')}</div>
                           <div className="flex flex-wrap items-center gap-2 text-xs text-[#8892A4]">
                             <span>{project.categoryLabel}</span>
                             <span aria-hidden="true">·</span>
@@ -149,7 +172,7 @@ export function PortfolioPage() {
                             <span aria-hidden="true">·</span>
                             <span className="tabular-nums">{project.year}</span>
                           </div>
-                          <h2 className="text-xl font-bold text-[#F1F5F9]">
+                          <h2 className="pt-4 text-xl font-bold text-[#F1F5F9] transition-colors group-hover:text-[#C6F432]">
                             <Link
                               to={`/portfolio/${project.slug}`}
                               className="hover:text-[#C6F432] transition-colors"
