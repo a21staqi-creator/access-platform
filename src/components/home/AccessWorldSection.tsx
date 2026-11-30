@@ -275,32 +275,26 @@ export function AccessWorldSection() {
   };
 
   return (
-    <section id="access-world" className="relative overflow-hidden border-y border-white/[0.07] bg-[#05070B] py-20 sm:py-24">
+    <section id="access-world" className="relative flex min-h-[calc(100svh-64px)] items-center overflow-hidden border-y border-white/[0.07] bg-[#05070B] py-0">
       <div className="pointer-events-none absolute inset-0 access-grid-bg opacity-20" />
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-9 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl text-right">
-            <p className="mb-3 font-mono text-[10px] tracking-[0.3em] text-[#C6F432]">ACCESS / THE UNIVERSE</p>
-            <h2 className="text-3xl font-black leading-[1.35] text-white sm:text-4xl">این‌بار فقط سایت را نمی‌بینی؛ <span className="text-[#C6F432]">واردش می‌شی.</span></h2>
-            <p className="mt-4 max-w-xl text-sm leading-8 text-[#9BA6B6]">با A-X در دنیای اختصاصی ACCESS حرکت کن، پورتال‌ها را کشف کن و مسیر مناسب ایده‌ات را پیدا کن.</p>
+      <div className="relative mx-auto w-full max-w-[1800px] px-0 sm:px-4">
+        <div className="pointer-events-none absolute left-5 right-5 top-6 z-20 flex items-start justify-between gap-4 sm:left-8 sm:right-8 sm:top-8 lg:left-12 lg:right-12">
+          <div className="max-w-[min(90%,560px)] text-right">
+            <p className="mb-2 font-mono text-[9px] tracking-[0.3em] text-[#C6F432] sm:text-[10px]">ACCESS / THE UNIVERSE</p>
+            <h2 className="text-2xl font-black leading-[1.35] text-white sm:text-4xl">این‌بار فقط سایت را نمی‌بینی؛ <span className="text-[#C6F432]">واردش می‌شی.</span></h2>
+            <p className="mt-2 max-w-lg text-[11px] leading-6 text-[#B2BDCA] sm:text-sm sm:leading-7">با A-X در دنیای اختصاصی ACCESS حرکت کن، پورتال‌ها را کشف کن و مسیر مناسب ایده‌ات را پیدا کن.</p>
           </div>
-          <div className="flex items-center gap-2 self-start rounded-full border border-white/10 bg-white/[0.035] px-3 py-2 font-mono text-[10px] text-[#9BA6B6] md:self-auto">
+          <div className="hidden shrink-0 items-center gap-2 rounded-full border border-white/10 bg-black/45 px-3 py-2 font-mono text-[10px] text-[#9BA6B6] backdrop-blur-md sm:flex">
             <span className={worldReady ? 'h-1.5 w-1.5 rounded-full bg-[#C6F432] shadow-[0_0_10px_#C6F432]' : 'h-1.5 w-1.5 rounded-full bg-[#8B95A4]'} />
             {worldReady ? 'WORLD ONLINE' : 'INITIALIZING WORLD'}
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#070B11] shadow-[0_35px_100px_rgba(0,0,0,.5)]">
-          <div ref={mountRef} className="relative h-[430px] w-full touch-none sm:h-[560px] lg:h-[650px]" />
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between bg-gradient-to-b from-[#05070B]/90 to-transparent p-4 sm:p-6">
-            <div className="text-left">
-              <p className="font-mono text-[9px] tracking-[0.22em] text-[#C6F432]">A-X / EXPLORER UNIT</p>
-              <p className="mt-1 text-[10px] text-[#8793A4]">UNIT 001 · ACCESS CORE</p>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-right backdrop-blur-md">
-              <p className="font-mono text-[9px] text-[#C6F432]">MISSION</p>
-              <p className="mt-1 text-[10px] text-white">یک پورتال را انتخاب کن</p>
-            </div>
+        <div className="relative overflow-hidden border-y border-white/10 bg-[#070B11] shadow-[0_35px_100px_rgba(0,0,0,.5)] sm:rounded-[1.75rem] sm:border">
+          <div ref={mountRef} className="relative h-[calc(100svh-64px)] min-h-[650px] w-full touch-none sm:min-h-[700px] lg:min-h-[calc(100svh-64px)]" />
+          <div className="pointer-events-none absolute left-5 top-[170px] rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-left backdrop-blur-md sm:left-8 sm:top-[190px] lg:left-12">
+            <p className="font-mono text-[9px] tracking-[0.22em] text-[#C6F432]">A-X / EXPLORER UNIT</p>
+            <p className="mt-1 text-[10px] text-[#D8E0EB]">UNIT 001 · ACCESS CORE</p>
           </div>
 
           <div className="absolute bottom-4 left-4 right-4 flex flex-col gap-3 sm:bottom-6 sm:left-6 sm:right-6 sm:flex-row sm:items-end sm:justify-between">
@@ -331,7 +325,7 @@ export function AccessWorldSection() {
             </div>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[10px] text-[#7D899A]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-4 text-[10px] text-[#7D899A] sm:px-2">
           <span>کامپیوتر: کلیدهای WASD یا جهت‌ها · موبایل: دکمه‌های حرکتی</span>
           <span className="font-mono tracking-[0.16em]">ACCESS / EXPLORE / DISCOVER</span>
         </div>
