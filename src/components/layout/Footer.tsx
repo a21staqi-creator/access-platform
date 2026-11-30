@@ -57,8 +57,8 @@ export function Footer({ onOpenCommand }: FooterProps) {
               <a href="https://t.me/AccessContact" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[#C4CCD8] hover:text-[#C6F432] transition-colors">
                 <Send className="h-4 w-4 text-[#C6F432]" /><span dir="ltr">@AccessContact</span>
               </a>
-              <a href="https://t.me/access_shopbot" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[#C4CCD8] hover:text-[#C6F432] transition-colors">
-                <Bot className="h-4 w-4 text-[#C6F432]" /><span dir="ltr">@access_shopbot</span>
+              <a href="https://t.me/ACCESS_shopbot?start=ref_8648990980" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[#C4CCD8] hover:text-[#C6F432] transition-colors">
+                <Bot className="h-4 w-4 text-[#C6F432]" /><span dir="ltr">@ACCESS_shopbot</span>
               </a>
               <p className="text-xs leading-6 text-[#8892A4]">بنیان‌گذار: محمدتقی قدرتی کلاتی</p>
             </div>
