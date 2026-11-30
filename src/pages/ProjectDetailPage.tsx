@@ -77,7 +77,7 @@ export function ProjectDetailPage() {
         {/* Outcome & Case Study Deep Dive */}
         <section className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-4 lg:sticky lg:top-24 rounded-3xl glass-metallic p-7 space-y-4">
-            <p className="text-xs text-[#8892A4]">دستاورد اندازه‌گیری‌شده</p>
+            <p className="text-xs text-[#8892A4]">وضعیت و دستاورد فعلی</p>
             <p className="text-xl font-bold text-[#C6F432] leading-snug">
               {project.outcomeMetric}
             </p>
