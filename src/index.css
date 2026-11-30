@@ -71,6 +71,72 @@
   -webkit-text-fill-color: transparent;
 }
 
+
+/* ACCESS editorial motion layer: subtle depth that stays out of the way */
+html {
+  scroll-padding-top: 5.5rem;
+  scrollbar-gutter: stable;
+}
+
+section[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+.access-ambient-canvas {
+  isolation: isolate;
+}
+
+.access-ambient-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.22;
+  background-image:
+    radial-gradient(circle at 18% 28%, rgba(198, 244, 50, 0.07) 0, transparent 26rem),
+    radial-gradient(circle at 82% 68%, rgba(196, 204, 216, 0.055) 0, transparent 30rem),
+    repeating-linear-gradient(115deg, rgba(255,255,255,0.012) 0, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 7px);
+}
+
+.glass-smoked,
+.glass-frosted,
+.glass-metallic,
+.glass-luminous,
+.glass-panel,
+.glass-panel-elevated {
+  transition:
+    border-color 260ms ease,
+    box-shadow 320ms ease,
+    background-color 260ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .glass-smoked:hover,
+  .glass-frosted:hover,
+  .glass-metallic:hover {
+    border-color: rgba(198, 244, 50, 0.24);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 26px 64px -24px rgba(0, 0, 0, 0.82),
+      0 0 28px -20px rgba(198, 244, 50, 0.2);
+  }
+
+  a, button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (max-width: 767px) {
+  html {
+    scroll-padding-top: 4.75rem;
+  }
+
+  section[id] {
+    scroll-margin-top: 4.75rem;
+  }
+}
+
 /* =========================================================
    ACCESS Multi-Material Glassmorphism System
    ========================================================= */
