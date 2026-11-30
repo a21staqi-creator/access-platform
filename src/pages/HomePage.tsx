@@ -4,6 +4,7 @@ import { HeroSection } from '../components/home/HeroSection';
 import { AccessUniverseSection } from '../components/home/AccessUniverseSection';
 import { ServicesExplorerSection } from '../components/home/ServicesExplorerSection';
 import { DigitalArchitectureSection } from '../components/home/DigitalArchitectureSection';
+import { PortalScrollStorySection } from '../components/home/PortalScrollStorySection';
 import { ProjectShowcaseSection } from '../components/home/ProjectShowcaseSection';
 import { HowAccessWorksSection } from '../components/home/HowAccessWorksSection';
 import { PlatformPreviewSection } from '../components/home/PlatformPreviewSection';
@@ -14,10 +15,11 @@ const HOME_CHAPTERS = [
   { id: 'universe', label: 'اکوسیستم', index: '۰۱' },
   { id: 'services-explorer', label: 'خدمات', index: '۰۲' },
   { id: 'architecture', label: 'معماری', index: '۰۳' },
-  { id: 'showcase', label: 'پروژه‌ها', index: '۰۴' },
-  { id: 'workflow', label: 'فرآیند', index: '۰۵' },
-  { id: 'platform-preview', label: 'پورتال', index: '۰۶' },
-  { id: 'cta-final', label: 'شروع', index: '۰۷' },
+  { id: 'portal-story', label: 'مسیر ساخت', index: '۰۴' },
+  { id: 'showcase', label: 'پروژه‌ها', index: '۰۵' },
+  { id: 'workflow', label: 'فرآیند', index: '۰۶' },
+  { id: 'platform-preview', label: 'پورتال', index: '۰۷' },
+  { id: 'cta-final', label: 'شروع', index: '۰۸' },
 ];
 
 export function HomePage() {
@@ -62,7 +64,7 @@ export function HomePage() {
       >
         <div className="mb-1 flex w-full items-center justify-between gap-3 px-2">
           <span className="font-mono text-[9px] tracking-[0.2em] text-[#667085]">CHAPTERS</span>
-          <span className="font-mono text-[10px] tabular-nums text-[#C6F432]">{String(activeIndex).padStart(2, '0')} / 07</span>
+          <span className="font-mono text-[10px] tabular-nums text-[#C6F432]">{String(activeIndex).padStart(2, '0')} / 08</span>
         </div>
         <div className="absolute right-[1.34rem] top-12 bottom-3 w-px bg-white/10" />
         {HOME_CHAPTERS.map((chap, index) => {
@@ -113,6 +115,7 @@ export function HomePage() {
       <AccessUniverseSection />
       <ServicesExplorerSection />
       <DigitalArchitectureSection />
+      <PortalScrollStorySection />
       <ProjectShowcaseSection />
       <HowAccessWorksSection />
       <PlatformPreviewSection />
