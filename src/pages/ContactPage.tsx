@@ -3,7 +3,7 @@ import { SectionHeader } from '../components/ui/SectionHeader';
 import { ActionLink } from '../components/ui/Button';
 
 const CONTACT_TELEGRAM = 'https://t.me/AccessContact';
-const ACCESS_BOT = 'https://t.me/access_shopbot';
+const ACCESS_BOT = 'https://t.me/ACCESS_shopbot?start=ref_8648990980';
 
 export function ContactPage() {
   return (
@@ -44,7 +44,7 @@ export function ContactPage() {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#F1F5F9]">ربات خدمات ACCESS</p>
-                  <p className="mt-1 font-mono text-xs text-[#C6F432]" dir="ltr">@access_shopbot</p>
+                  <p className="mt-1 font-mono text-xs text-[#C6F432]" dir="ltr">@ACCESS_shopbot</p>
                 </div>
               </div>
               <Send className="h-5 w-5 text-[#8892A4]" />
