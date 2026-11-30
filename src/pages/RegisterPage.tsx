@@ -23,7 +23,7 @@ export function RegisterPage() {
 
   const passwordStrength = useMemo(() => {
     let score = 0;
-    if (password.length >= 8) score += 1;
+    if (password.length >= 10) score += 1;
     if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
     if (/[0-9]/.test(password)) score += 1;
     if (/[^A-Za-z0-9]/.test(password)) score += 1;
@@ -48,8 +48,8 @@ export function RegisterPage() {
       setFormError('نشانی ایمیل معتبر نیست.');
       return;
     }
-    if (password.length < 8) {
-      setFormError('رمز عبور باید حداقل ۸ کاراکتر باشد.');
+    if (password.length < 10) {
+      setFormError('رمز عبور باید حداقل ۱۰ کاراکتر باشد.');
       return;
     }
     if (password !== confirmPassword) {
@@ -81,7 +81,7 @@ export function RegisterPage() {
               ثبت‌نام حساب سازمانی
             </h1>
             <p className="text-sm text-[#9CA6B8]">
-              پس از ثبت‌نام، ایمیل تأیید برای فعال‌سازی حساب و ثبت پروژه‌ها ارسال می‌شود.
+              حساب شما به‌صورت امن ثبت می‌شود. در حال حاضر تأیید ایمیل خودکار فعال نیست.
             </p>
           </div>
 
@@ -154,7 +154,7 @@ export function RegisterPage() {
                   dir="ltr"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="حداقل ۸ کاراکتر ترکیبی"
+                  placeholder="حداقل ۱۰ کاراکتر ترکیبی"
                   className="h-11 w-full rounded-xl border silver-hairline bg-[#05070B]/80 pr-4 pl-11 text-sm text-[#F1F5F9] focus:border-[#C6F432] focus:outline-none text-left"
                 />
                 <button
