@@ -1,5 +1,5 @@
-import { ArrowUpLeft, Bot, Send, MessageCircle } from 'lucide-react';
-import { SectionHeader } from '../components/ui/SectionHeader';
+import { ArrowUpLeft, Bot, MessageCircle, Send, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { ActionLink } from '../components/ui/Button';
 
 const CONTACT_TELEGRAM = 'https://t.me/AccessContact';
@@ -7,73 +7,32 @@ const ACCESS_BOT = 'https://t.me/ACCESS_shopbot?start=ref_8648990980';
 
 export function ContactPage() {
   return (
-    <div className="py-16 lg:py-22">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
-        <SectionHeader
-          index="۰۱"
-          kicker="ارتباط با ACCESS"
-          title="برای شروع یک همکاری آماده‌ایم"
-          description="برای گفتگو درباره خدمات، ثبت درخواست یا پیگیری موضوعات مرتبط با ACCESS از مسیرهای رسمی زیر استفاده کنید."
-        />
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-7 rounded-3xl glass-metallic p-7 sm:p-10 space-y-7">
-            <div className="space-y-2">
-              <p className="font-display-latin text-xs tracking-[0.18em] text-[#C6F432]">DIRECT CONTACT</p>
-              <h2 className="text-2xl font-bold text-[#F1F5F9]">گفتگوی مستقیم در تلگرام</h2>
-              <p className="text-sm leading-8 text-[#9CA6B8]">
-                برای پرسش‌های عمومی، هماهنگی و شروع گفتگو درباره پروژه، به حساب ارتباطی ACCESS پیام بدهید.
-              </p>
+    <div className="relative overflow-hidden">
+      <section className="relative isolate overflow-hidden border-b silver-hairline bg-[#06090F] py-16 sm:py-20 lg:py-24">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 access-grid-bg opacity-25" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-40 -top-40 h-[32rem] w-[32rem] rounded-full bg-[#C6F432]/[0.07] blur-[120px]" />
+        <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+          <div className="grid gap-12 lg:grid-cols-[1fr_.8fr] lg:items-end">
+            <div>
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#C6F432]/20 bg-[#C6F432]/[0.06] px-4 py-2 font-mono text-[10px] tracking-[.18em] text-[#C6F432]"><span className="h-1.5 w-1.5 rounded-full bg-[#C6F432]" /> ACCESS / LET'S CONNECT</p>
+              <h1 className="mt-7 max-w-3xl text-4xl font-black leading-[1.4] text-white sm:text-5xl lg:text-6xl">هر پروژه بزرگ،<span className="block lime-metallic-text">با یک گفتگو شروع می‌شود.</span></h1>
+              <p className="mt-6 max-w-2xl text-sm leading-8 text-[#A7B1C2] sm:text-base">درباره ایده، نیاز فنی یا مسیر مناسب برای ساخت محصولت صحبت کنیم. جزئیات اولیه را بفرست تا گفتگو را از جای درست شروع کنیم.</p>
+              <div className="mt-8 flex flex-wrap gap-3"><ActionLink to="/request" variant="primary" size="lg"><span>ثبت درخواست پروژه</span><ArrowUpLeft className="h-4 w-4" /></ActionLink><a href={CONTACT_TELEGRAM} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center gap-2 rounded-xl border silver-hairline bg-white/[0.03] px-5 text-sm font-semibold text-[#E6EBF2] transition-colors hover:border-[#C6F432]/40"><MessageCircle className="h-4 w-4 text-[#C6F432]" /> گفتگوی مستقیم</a></div>
             </div>
-            <a href={CONTACT_TELEGRAM} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-4 rounded-2xl glass-frosted p-5 hover:border-[#C6F432]/50 transition-colors">
-              <div className="flex items-center gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#C6F432]/10 text-[#C6F432]">
-                  <MessageCircle className="h-6 w-6" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-[#F1F5F9]">ارتباط با پشتیبانی ACCESS</p>
-                  <p className="mt-1 font-mono text-xs text-[#C6F432]" dir="ltr">@AccessContact</p>
-                </div>
-              </div>
-              <Send className="h-5 w-5 text-[#8892A4]" />
-            </a>
-            <a href={ACCESS_BOT} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-4 rounded-2xl glass-frosted p-5 hover:border-[#C6F432]/50 transition-colors">
-              <div className="flex items-center gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#C6F432]/10 text-[#C6F432]">
-                  <Bot className="h-6 w-6" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-[#F1F5F9]">ربات خدمات ACCESS</p>
-                  <p className="mt-1 font-mono text-xs text-[#C6F432]" dir="ltr">@ACCESS_shopbot</p>
-                </div>
-              </div>
-              <Send className="h-5 w-5 text-[#8892A4]" />
-            </a>
-            <p className="text-xs leading-6 text-[#8892A4]">
-              برای ثبت جزئیات یک پروژه، فرم درخواست پروژه در سایت را هم می‌توانید تکمیل کنید.
-            </p>
-          </div>
-
-          <div className="lg:col-span-5 rounded-3xl glass-frosted p-7 sm:p-9 flex flex-col justify-between gap-8">
-            <div className="space-y-4">
-              <p className="font-display-latin text-xs tracking-[0.18em] text-[#C6F432]">START A PROJECT</p>
-              <h2 className="text-xl font-bold text-[#F1F5F9]">از ایده تا اجرا</h2>
-              <p className="text-sm leading-8 text-[#9CA6B8]">
-                اگر برای کسب‌وکار یا ایده‌تان به وب‌سایت، ربات، پنل مدیریتی یا یک سامانه اختصاصی نیاز دارید، درخواستتان را ثبت کنید تا مسیر مناسب بررسی شود.
-              </p>
-            </div>
-            <ActionLink to="/request" variant="primary" size="lg">
-              <span>ثبت درخواست پروژه</span>
-              <ArrowUpLeft className="h-4 w-4" aria-hidden="true" />
-            </ActionLink>
-            <div className="border-t silver-hairline pt-5">
-              <p className="text-xs text-[#8892A4]">بنیان‌گذار ACCESS</p>
-              <p className="mt-1 text-base font-bold text-[#F1F5F9]">محمدتقی قدرتی کلاتی</p>
-              <p className="mt-1 text-xs text-[#9CA6B8]">CONNECT • BUILD • BEYOND</p>
+            <div className="relative rounded-[2rem] border border-white/10 bg-[#0A101A]/85 p-6 shadow-[0_35px_100px_rgba(0,0,0,.45)] backdrop-blur-xl sm:p-8">
+              <div className="flex items-center justify-between border-b border-white/10 pb-5"><span className="font-mono text-[10px] tracking-[.2em] text-[#C6F432]">CONTACT CHANNELS</span><Sparkles className="h-4 w-4 text-[#C6F432]" /></div>
+              <a href={CONTACT_TELEGRAM} target="_blank" rel="noreferrer" className="group mt-5 flex items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 transition-all hover:border-[#C6F432]/35 hover:bg-[#C6F432]/[0.035]">
+                <div className="flex items-center gap-4"><span className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#C6F432]/20 bg-[#C6F432]/[0.07] text-[#C6F432]"><Send className="h-5 w-5" /></span><span><span className="block text-sm font-bold text-white">پشتیبانی و ارتباط مستقیم</span><span className="mt-1 block font-mono text-xs text-[#C6F432]" dir="ltr">@AccessContact</span></span></div><ArrowUpLeft className="h-5 w-5 text-[#778397] transition-transform group-hover:-translate-x-1 group-hover:-translate-y-1" />
+              </a>
+              <a href={ACCESS_BOT} target="_blank" rel="noreferrer" className="group mt-3 flex items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 transition-all hover:border-[#C6F432]/35 hover:bg-[#C6F432]/[0.035]">
+                <div className="flex items-center gap-4"><span className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#C6F432]/20 bg-[#C6F432]/[0.07] text-[#C6F432]"><Bot className="h-5 w-5" /></span><span><span className="block text-sm font-bold text-white">ربات خدمات ACCESS</span><span className="mt-1 block font-mono text-xs text-[#C6F432]" dir="ltr">@ACCESS_shopbot</span></span></div><ArrowUpLeft className="h-5 w-5 text-[#778397] transition-transform group-hover:-translate-x-1 group-hover:-translate-y-1" />
+              </a>
+              <div className="mt-6 border-t border-white/[0.08] pt-5"><p className="text-xs leading-7 text-[#8F9BAD]">برای شرح نیازهای پروژه، زمان‌بندی و جزئیات اجرایی از فرم درخواست استفاده کن.</p><Link to="/request" className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#C6F432]">رفتن به فرم پروژه <ArrowUpLeft className="h-3.5 w-3.5" /></Link></div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
+      <section className="bg-[#080C13] py-12 sm:py-16"><div className="mx-auto grid max-w-7xl gap-4 px-5 sm:px-8 md:grid-cols-3 lg:px-10">{[{n:'01',t:'شرح مسئله',d:'نیاز و هدف اصلی پروژه را مشخص کن.'},{n:'02',t:'بررسی مسیر',d:'راهکار و محدوده مناسب بررسی می‌شود.'},{n:'03',t:'شروع همکاری',d:'پس از توافق درباره جزئیات، مسیر اجرا مشخص می‌شود.'}].map(x=><div key={x.n} className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5"><span className="font-mono text-xs text-[#C6F432]">{x.n} / NEXT STEP</span><h2 className="mt-5 text-base font-bold text-white">{x.t}</h2><p className="mt-2 text-xs leading-7 text-[#929EAF]">{x.d}</p></div>)}</div></section>
     </div>
   );
 }
