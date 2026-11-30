@@ -17,7 +17,7 @@ import { UserRole } from './types/domain';
 import { HomePage } from './pages/HomePage';
 
 // Secondary Public & Auth Routes (Code-Split)
-const AboutPage = lazy(() =>
+const UniversePage = lazy(() =>\n  import('./pages/UniversePage').then((m) => ({ default: m.UniversePage }))\n);\nconst AboutPage = lazy(() =>
   import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
 );
 const ServicesPage = lazy(() =>
@@ -221,7 +221,7 @@ export default function App() {
           <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
               {/* Public Website Routes */}
-              <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
+              <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />\n              <Route path="/universe" element={<PublicLayout><UniversePage /></PublicLayout>} />
               <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
               <Route path="/services" element={<PublicLayout><ServicesPage /></PublicLayout>} />
               <Route path="/services/:slug" element={<PublicLayout><ServiceDetailPage /></PublicLayout>} />
