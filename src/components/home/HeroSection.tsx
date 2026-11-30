@@ -1,321 +1,212 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from 'motion/react';
-import { ArrowUpLeft, ArrowDown, Layers, Cpu, Lock } from 'lucide-react';
-import { HERO_MEDIA, HOME_PROOF_METRICS } from '../../data/catalog';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
+import { ArrowDown, ArrowUpLeft, Cpu, Layers, Lock } from 'lucide-react';
+import { HOME_PROOF_METRICS } from '../../data/catalog';
 import { ActionLink } from '../ui/Button';
-import { MagneticWrapper } from '../motion/MotionPrimitives';
 
 export function HeroSection() {
   const prefersReduced = useReducedMotion();
-  const [isDesktopPointer, setIsDesktopPointer] = useState(false);
-
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const smoothX = useSpring(mouseX, { stiffness: 120, damping: 24 });
-  const smoothY = useSpring(mouseY, { stiffness: 120, damping: 24 });
-
-  const rotateX = useTransform(smoothY, [-0.5, 0.5], [6, -6]);
-  const rotateY = useTransform(smoothX, [-0.5, 0.5], [-6, 6]);
-  const innerTranslateX = useTransform(smoothX, [-0.5, 0.5], [-14, 14]);
-  const innerTranslateY = useTransform(smoothY, [-0.5, 0.5], [-14, 14]);
+  const [desktop, setDesktop] = useState(false);
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const sx = useSpring(px, { stiffness: 90, damping: 22, mass: 0.7 });
+  const sy = useSpring(py, { stiffness: 90, damping: 22, mass: 0.7 });
+  const rotateY = useTransform(sx, [-0.5, 0.5], [-9, 9]);
+  const rotateX = useTransform(sy, [-0.5, 0.5], [8, -8]);
+  const driftX = useTransform(sx, [-0.5, 0.5], [-18, 18]);
+  const driftY = useTransform(sy, [-0.5, 0.5], [-18, 18]);
 
   useEffect(() => {
     if (prefersReduced || typeof window === 'undefined') return;
-    const mq = window.matchMedia('(pointer: fine) and (min-width: 1024px)');
-    const sync = () => setIsDesktopPointer(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
+    const media = window.matchMedia('(pointer: fine) and (min-width: 1024px)');
+    const update = () => setDesktop(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
   }, [prefersReduced]);
 
-  function handleVisualPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (!isDesktopPointer) return;
+  function movePointer(event: React.PointerEvent<HTMLElement>) {
+    if (!desktop) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const nx = (event.clientX - rect.left) / rect.width - 0.5;
-    const ny = (event.clientY - rect.top) / rect.height - 0.5;
-    mouseX.set(nx);
-    mouseY.set(ny);
+    px.set((event.clientX - rect.left) / rect.width - 0.5);
+    py.set((event.clientY - rect.top) / rect.height - 0.5);
   }
 
-  function handleVisualPointerLeave() {
-    mouseX.set(0);
-    mouseY.set(0);
+  function resetPointer() {
+    px.set(0);
+    py.set(0);
   }
 
   return (
-    <section className="relative overflow-hidden border-b silver-hairline">
-      {/* Subtle architectural grid & controlled radial accent behind hero */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 access-grid-bg opacity-55"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/4 h-[420px] w-[540px] rounded-full bg-[#C6F432]/[0.06] blur-[120px]"
-      />
+    <section
+      onPointerMove={movePointer}
+      onPointerLeave={resetPointer}
+      className="relative isolate min-h-[min(900px,calc(100svh-72px))] overflow-hidden border-b silver-hairline bg-[#05070B]"
+    >
+      <div aria-hidden="true" className="absolute inset-0 access-grid-bg opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_78%)]" />
+      <div aria-hidden="true" className="absolute -top-56 left-1/2 h-[680px] w-[680px] -translate-x-1/2 rounded-full bg-[#C6F432]/[0.075] blur-[150px]" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#05070B] to-transparent" />
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-16 lg:pb-24">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-stretch">
-          {/* Editorial Typographic Column */}
-          <div className="lg:col-span-6 flex flex-col justify-between gap-8 py-2">
-            <div className="space-y-6">
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-[#8892A4]"
-              >
-                <span className="font-display-latin tracking-[0.2em] text-[#C6F432]">
-                  ACCESS
-                </span>
-                <span aria-hidden="true">/</span>
-                <span className="font-display-latin tracking-[0.16em] text-[#C4CCD8]">
-                  CONNECT • BUILD • BEYOND
-                </span>
-              </motion.div>
+      <div className="relative mx-auto flex min-h-[inherit] max-w-[1600px] flex-col px-4 pb-8 pt-12 sm:px-7 lg:px-12 lg:pt-14">
+        <div className="flex items-center justify-between gap-4 text-[10px] tracking-[0.22em] text-[#7F899A]">
+          <div className="flex items-center gap-3">
+            <span className="font-display-latin font-bold text-[#C6F432]">ACCESS</span>
+            <span className="h-px w-8 bg-white/20" />
+            <span className="font-display-latin">DIGITAL SYSTEMS STUDIO</span>
+          </div>
+          <span className="hidden sm:block font-mono">EST. / INDEPENDENT DIGITAL THINKING</span>
+          <span className="font-mono text-[#C6F432]">01 — 08</span>
+        </div>
 
-              <motion.h1
-                initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                className="text-[clamp(2.25rem,4.4vw,3.95rem)] font-extrabold leading-[1.16] tracking-tight text-[#F1F5F9]"
-              >
-                از ایده‌های پیچیده تا{' '}
-                <span className="metallic-text">محصولات دیجیتال</span>{' '}
-                قابل اتکا و مقیاس‌پذیر
-              </motion.h1>
+        <div className="grid flex-1 items-center gap-2 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="relative z-10 order-2 space-y-7 pb-5 lg:order-1 lg:pb-0">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              className="inline-flex items-center gap-2 rounded-full border border-[#C6F432]/20 bg-[#C6F432]/[0.045] px-3 py-2 text-[10px] tracking-[0.16em] text-[#C6F432]"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C6F432] shadow-[0_0_12px_#C6F432]" />
+              BEYOND THE ORDINARY WEB
+            </motion.div>
 
-              <motion.p
-                initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className="text-base sm:text-lg leading-[1.9] text-[#9CA6B8] max-w-xl"
-              >
-                در ACCESS ایده را به تجربه‌ای واقعی تبدیل می‌کنیم؛ از وب‌اپلیکیشن و پنل مدیریتی تا ربات تلگرامی، اتوماسیون و زیرساخت ابری. با تمرکز بر طراحی دقیق، توسعه قابل نگهداری و تجربه روان در موبایل و دسکتاپ.
-              </motion.p>
-            </div>
+            <motion.h1
+              initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.85, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-3xl text-[clamp(2.6rem,6.1vw,6.1rem)] font-black leading-[1.22] tracking-tight text-[#F4F6F8]"
+            >
+              ما فقط وب‌سایت نمی‌سازیم.
+              <span className="mt-2 block metallic-text">تجربه خلق می‌کنیم.</span>
+            </motion.h1>
+
+            <motion.p
+              initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.18 }}
+              className="max-w-xl text-sm leading-8 text-[#9CA6B8] sm:text-base"
+            >
+              از اولین جرقه‌ی ایده تا محصول دیجیتال نهایی؛ طراحی، مهندسی و فناوری را به یک تجربه‌ی یکپارچه تبدیل می‌کنیم.
+            </motion.p>
 
             <motion.div
               initial={prefersReduced ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-6"
+              transition={{ duration: 0.65, delay: 0.28 }}
+              className="flex flex-wrap items-center gap-3"
             >
-              <div className="flex flex-wrap items-center gap-4">
-                <MagneticWrapper>
-                  <ActionLink to="/request" variant="primary" size="lg">
-                    <span>شروع مهندسی پروژه</span>
-                    <ArrowUpLeft className="h-4 w-4" aria-hidden="true" />
-                  </ActionLink>
-                </MagneticWrapper>
-
-                <ActionLink to="/services" variant="metallic" size="lg">
-                  <span>کاوش در خدمات</span>
-                </ActionLink>
-
-                <Link
-                  to="/dashboard"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-sm font-medium text-[#9CA6B8] hover:text-[#C6F432] transition-colors whitespace-nowrap"
-                >
-                  <span>ورود به پورتال</span>
-                  <ArrowUpLeft className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4 text-xs text-[#8892A4] pt-2 border-t silver-hairline">
-                <span className="inline-flex items-center gap-1.5">
-                  <Cpu className="h-3.5 w-3.5 text-[#C6F432]" aria-hidden="true" />
-                  <span>پردازش توزیع‌شده Cloudflare Workers</span>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Layers className="h-3.5 w-3.5 text-[#C4CCD8]" aria-hidden="true" />
-                  <span>پایگاه‌داده D1 و مخزن R2</span>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Lock className="h-3.5 w-3.5 text-[#C4CCD8]" aria-hidden="true" />
-                  <span>معماری RTL بومی</span>
-                </span>
-              </div>
+              <ActionLink to="/request" variant="primary" size="lg">
+                <span>ایده‌ات را وارد کن</span>
+                <ArrowUpLeft className="h-4 w-4" aria-hidden="true" />
+              </ActionLink>
+              <ActionLink to="/portfolio" variant="metallic" size="lg">
+                <span>دیدن جهان ساخته‌شده</span>
+              </ActionLink>
+              <Link to="/dashboard" className="inline-flex min-h-11 items-center gap-1 px-3 text-sm text-[#9CA6B8] transition-colors hover:text-[#C6F432]">
+                ورود به پورتال <ArrowUpLeft className="h-4 w-4" />
+              </Link>
             </motion.div>
+
+            <div className="flex flex-wrap gap-x-5 gap-y-3 border-t border-white/10 pt-5 text-[10px] tracking-wide text-[#778294]">
+              <span className="inline-flex items-center gap-2"><Cpu className="h-3.5 w-3.5 text-[#C6F432]" /> EDGE ENGINEERING</span>
+              <span className="inline-flex items-center gap-2"><Layers className="h-3.5 w-3.5 text-[#C6F432]" /> DIGITAL PRODUCTS</span>
+              <span className="inline-flex items-center gap-2"><Lock className="h-3.5 w-3.5 text-[#C6F432]" /> BUILT WITH INTENT</span>
+            </div>
           </div>
 
-          {/* Interactive 3D-Inspired Metallic & Smoked Glass Spatial Visual */}
-          <div className="lg:col-span-6 perspective-stage">
+          <div className="order-1 relative flex min-h-[330px] items-center justify-center sm:min-h-[470px] lg:order-2 lg:min-h-[650px]">
             <motion.div
-              onPointerMove={handleVisualPointerMove}
-              onPointerLeave={handleVisualPointerLeave}
-              initial={prefersReduced ? false : { opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.7, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-              style={
-                isDesktopPointer
-                  ? { rotateX, rotateY, transformStyle: 'preserve-3d' }
-                  : undefined
-              }
-              className="relative h-full min-h-[380px] lg:min-h-[500px] overflow-hidden rounded-3xl glass-luminous"
+              style={desktop ? { rotateX, rotateY, transformStyle: 'preserve-3d' } : undefined}
+              className="relative aspect-square w-full max-w-[700px]"
             >
-              {/* Underlying architectural hero visual */}
-              <img
-                src={HERO_MEDIA.architectureUrl}
-                alt="معماری فناوری ACCESS با سازه تیره، خطوط فلزی نقره‌ای و پرتو دقیق لیمویی"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover opacity-80"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#05070B] via-[#05070B]/40 to-[#05070B]/20" />
-
-              {/* Custom Geometric SVG Light Trails & Orbital Prism */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 600 500"
-                className="pointer-events-none absolute inset-0 h-full w-full opacity-85"
-              >
-                <defs>
-                  <linearGradient id="accessHeroRay" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#C6F432" stopOpacity="0.7" />
-                    <stop offset="55%" stopColor="#C4CCD8" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#C6F432" stopOpacity="0" />
-                  </linearGradient>
-                  <linearGradient id="accessSilverRim" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#C4CCD8" stopOpacity="0.08" />
-                    <stop offset="50%" stopColor="#F1F5F9" stopOpacity="0.38" />
-                    <stop offset="100%" stopColor="#C4CCD8" stopOpacity="0.06" />
-                  </linearGradient>
-                </defs>
-
-                {/* Architectural diagonal light vector */}
-                <motion.line
-                  x1="60"
-                  y1="420"
-                  x2="540"
-                  y2="70"
-                  stroke="url(#accessHeroRay)"
-                  strokeWidth="1.25"
-                  initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
-                  animate={{ pathLength: 1, opacity: 1 }}
-                  transition={{ duration: 1.4, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                />
-
-                {/* Concentric metallic geometry */}
-                <circle
-                  cx="300"
-                  cy="225"
-                  r="142"
-                  fill="none"
-                  stroke="url(#accessSilverRim)"
-                  strokeWidth="1"
-                />
-                <circle
-                  cx="300"
-                  cy="225"
-                  r="98"
-                  fill="none"
-                  stroke="rgba(198,244,50,0.28)"
-                  strokeWidth="1"
-                  strokeDasharray="6 8"
-                />
-                <polygon
-                  points="300,115 396,225 300,335 204,225"
-                  fill="rgba(9,13,22,0.42)"
-                  stroke="rgba(241,245,249,0.22)"
-                  strokeWidth="1"
-                />
-              </svg>
-
-              {/* Floating Translucent Metallic Layer (parallax depth on desktop) */}
               <motion.div
-                style={
-                  isDesktopPointer
-                    ? { x: innerTranslateX, y: innerTranslateY }
-                    : undefined
-                }
-                className="pointer-events-none absolute top-6 right-6 left-6 flex items-start justify-between gap-4"
+                aria-hidden="true"
+                animate={prefersReduced ? undefined : { rotate: 360 }}
+                transition={{ duration: 48, repeat: Infinity, ease: 'linear' }}
+                className="absolute inset-[8%] rounded-full border border-dashed border-white/15"
+              />
+              <motion.div
+                aria-hidden="true"
+                animate={prefersReduced ? undefined : { rotate: -360 }}
+                transition={{ duration: 68, repeat: Infinity, ease: 'linear' }}
+                className="absolute inset-[17%] rounded-full border border-[#C6F432]/20"
               >
-                <div className="rounded-2xl glass-frosted px-4 py-3 space-y-1">
-                  <p className="font-display-latin text-[11px] tracking-[0.16em] text-[#C6F432]">
-                    SYSTEM ARCHITECTURE
-                  </p>
-                  <p className="text-xs font-medium text-[#F1F5F9]">
-                    زیرساخت ماژولار بدون گلوگاه
-                  </p>
-                </div>
-
-                <div className="hidden sm:block rounded-2xl glass-smoked px-4 py-3 text-left">
-                  <p className="font-mono text-xs text-[#C4CCD8] tabular-nums" dir="ltr">
-                    RTL · TS · EDGE
-                  </p>
-                </div>
+                <span className="absolute left-[13%] top-[12%] h-2.5 w-2.5 rounded-full bg-[#C6F432] shadow-[0_0_24px_8px_rgba(198,244,50,.28)]" />
+                <span className="absolute bottom-[9%] right-[17%] h-1.5 w-1.5 rounded-full bg-white/70" />
               </motion.div>
 
-              {/* Bottom Layered Smoked-Glass Action Overlay */}
-              <div className="absolute inset-x-4 sm:inset-x-6 bottom-4 sm:bottom-6 rounded-2xl glass-frosted p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="font-display-latin text-[11px] tracking-[0.18em] text-[#C6F432]">
-                    CONNECT • BUILD • BEYOND
-                  </p>
-                  <p className="text-sm sm:text-base font-semibold text-[#F1F5F9]">
-                    از طراحی تجربه تا پیاده‌سازی محصول، همه‌چیز با یک نگاه یکپارچه
-                  </p>
-                </div>
-
-                <Link
-                  to="/portfolio"
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl glass-metallic px-4 text-xs font-semibold text-[#F1F5F9] hover:border-[#C6F432] hover:text-[#C6F432] transition-colors whitespace-nowrap shrink-0"
+              <motion.div
+                style={desktop ? { x: driftX, y: driftY } : undefined}
+                className="absolute inset-[23%] flex items-center justify-center"
+              >
+                <div className="absolute inset-0 rounded-[34%] border border-white/20 bg-[radial-gradient(circle_at_34%_24%,rgba(255,255,255,.17),transparent_34%),radial-gradient(circle_at_55%_58%,rgba(198,244,50,.16),transparent_55%),linear-gradient(145deg,rgba(30,39,51,.72),rgba(4,7,12,.94))] shadow-[inset_0_1px_0_rgba(255,255,255,.2),0_0_100px_rgba(198,244,50,.08)] [transform:rotateX(58deg)_rotateZ(-35deg)]" />
+                <motion.div
+                  animate={prefersReduced ? undefined : { y: [0, -13, 0], rotate: [0, 3, 0] }}
+                  transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+                  className="relative z-10 flex h-32 w-32 items-center justify-center rounded-[2rem] border border-[#C6F432]/35 bg-[#080D13]/80 shadow-[0_0_70px_rgba(198,244,50,.13)] backdrop-blur-xl sm:h-44 sm:w-44 sm:rounded-[2.6rem]"
                 >
-                  <span>مطالعات موردی</span>
-                  <ArrowUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+                  <span className="font-display-latin text-5xl font-black tracking-[-0.1em] text-white sm:text-7xl">A<span className="text-[#C6F432]">/</span></span>
+                  <span className="absolute -bottom-7 font-mono text-[9px] tracking-[0.32em] text-[#C6F432]">ACCESS CORE</span>
+                </motion.div>
+              </motion.div>
+
+              <div className="absolute left-[3%] top-[27%] rounded-xl border border-white/10 bg-[#080C13]/75 px-3 py-2 backdrop-blur-xl sm:left-0">
+                <span className="block font-mono text-[9px] tracking-[0.16em] text-[#788396]">INPUT</span>
+                <span className="text-xs font-semibold text-[#E8EDF4]">IDEA / 001</span>
               </div>
+              <div className="absolute bottom-[22%] right-[1%] rounded-xl border border-[#C6F432]/20 bg-[#080C13]/80 px-3 py-2 backdrop-blur-xl sm:right-0">
+                <span className="block font-mono text-[9px] tracking-[0.16em] text-[#788396]">OUTPUT</span>
+                <span className="text-xs font-semibold text-[#C6F432]">REAL PRODUCT</span>
+              </div>
+              <div className="absolute right-[10%] top-[13%] font-mono text-[9px] tracking-[0.2em] text-white/35">X / 35.7219</div>
+              <div className="absolute bottom-[11%] left-[12%] font-mono text-[9px] tracking-[0.2em] text-white/35">Y / 51.3347</div>
+              <svg aria-hidden="true" viewBox="0 0 600 600" className="pointer-events-none absolute inset-0 h-full w-full">
+                <defs>
+                  <linearGradient id="accessPortalLine" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#C6F432" stopOpacity=".75" />
+                    <stop offset="1" stopColor="#C4CCD8" stopOpacity=".04" />
+                  </linearGradient>
+                </defs>
+                <motion.path
+                  d="M75 340 C150 80 420 55 525 250 C600 390 390 520 230 470"
+                  fill="none" stroke="url(#accessPortalLine)" strokeWidth="1.2"
+                  initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
+                  animate={{ pathLength: 1, opacity: .8 }}
+                  transition={{ duration: 2, delay: .3, ease: 'easeInOut' }}
+                />
+                <motion.path
+                  d="M95 185 C260 20 500 145 485 345 C470 495 230 565 115 405"
+                  fill="none" stroke="rgba(241,245,249,.18)" strokeWidth="1" strokeDasharray="3 8"
+                  animate={prefersReduced ? undefined : { pathOffset: [0, 1] }}
+                  transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+                />
+              </svg>
             </motion.div>
           </div>
         </div>
 
-        <motion.button
-          type="button"
-          onClick={() => document.getElementById('universe')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          initial={prefersReduced ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.55, duration: 0.5 }}
-          className="group mt-10 mx-auto flex items-center gap-4 rounded-full border border-white/10 bg-white/[0.025] px-5 py-3 text-xs text-[#9CA6B8] transition-all hover:border-[#C6F432]/35 hover:bg-[#C6F432]/[0.04] hover:text-[#F1F5F9]"
-        >
-          <span className="font-mono text-[10px] tracking-[0.2em] text-[#C6F432]">SCROLL TO EXPLORE</span>
-          <span className="h-px w-8 bg-gradient-to-l from-[#C6F432]/70 to-transparent transition-all group-hover:w-14" />
-          <span>جهان ACCESS را کشف کن</span>
-          <motion.span
-            aria-hidden="true"
-            animate={prefersReduced ? undefined : { y: [0, 5, 0] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-[#C6F432]/30 text-[#C6F432]"
+        <div className="mt-2 flex flex-col gap-6 border-t border-white/10 pt-5 sm:flex-row sm:items-end sm:justify-between">
+          <button
+            type="button"
+            onClick={() => document.getElementById('universe')?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' })}
+            className="group inline-flex items-center gap-3 text-right text-xs text-[#9CA6B8] transition-colors hover:text-white"
           >
-            <ArrowDown className="h-3.5 w-3.5" />
-          </motion.span>
-        </motion.button>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#C6F432]/35 text-[#C6F432] transition-all group-hover:bg-[#C6F432] group-hover:text-[#05070B]">
+              <ArrowDown className="h-4 w-4" />
+            </span>
+            <span><span className="block font-mono text-[9px] tracking-[0.2em] text-[#C6F432]">SCROLL TO DISCOVER</span>جهان ACCESS را کشف کن</span>
+          </button>
 
-        {/* Full-Width 4-Column Proof Strip Below Split */}
-        <motion.div
-          initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.32, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t silver-hairline pt-8 gap-8"
-        >
-          {HOME_PROOF_METRICS.map((metric) => (
-            <div key={metric.label} className="space-y-1.5">
-              <p className="text-2xl sm:text-3xl font-bold text-[#F1F5F9] tabular-nums">
-                {metric.value}
-              </p>
-              <p className="text-sm font-semibold text-[#C4CCD8]">{metric.label}</p>
-              <p className="text-xs text-[#8892A4] leading-6">{metric.context}</p>
-            </div>
-          ))}
-        </motion.div>
+          <div className="grid grid-cols-2 gap-x-7 gap-y-3 sm:grid-cols-4">
+            {HOME_PROOF_METRICS.map((metric) => (
+              <div key={metric.label} className="min-w-0">
+                <p className="text-xl font-bold tabular-nums text-[#F1F5F9]">{metric.value}</p>
+                <p className="mt-1 text-[10px] font-semibold text-[#C4CCD8]">{metric.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
