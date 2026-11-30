@@ -110,7 +110,7 @@ export interface UserAccount {
 
 export interface AuthSession {
   user: UserAccount;
-  mode: 'workers-session' | 'ui-preview-demo';
+  mode: 'workers-session' | 'cloudflare-worker' | 'ui-preview-demo';
   sessionId: string;
   expiresAt: string;
 }
