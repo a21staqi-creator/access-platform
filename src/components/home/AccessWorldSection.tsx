@@ -23,56 +23,120 @@ function box(parent: THREE.Group, size: [number, number, number], position: [num
   return mesh;
 }
 
-function createRobot() {
+function createExplorer() {
   const root = new THREE.Group();
-  const armor = material(0x111722, 0.82, 0.27);
-  const silver = material(0x9aa8b8, 0.9, 0.22);
-  const black = material(0x05080d, 0.25, 0.6);
-  const lime = new THREE.MeshStandardMaterial({ color: 0xc6f432, emissive: 0x83a51c, emissiveIntensity: 1.8, metalness: 0.35, roughness: 0.25 });
+  const cloth = material(0x263b3b, 0.18, 0.82);
+  const leather = material(0x493326, 0.22, 0.72);
+  const dark = material(0x171d20, 0.42, 0.55);
+  const bronze = material(0x9b7041, 0.72, 0.34);
+  const teal = material(0x168b83, 0.48, 0.42);
+  const skin = material(0xb77b5d, 0.05, 0.78);
+  const hair = new THREE.MeshStandardMaterial({ color: 0x8c3d2c, roughness: 0.9 });
+  const hairLight = new THREE.MeshStandardMaterial({ color: 0xb35a3d, roughness: 0.88 });
+  const make = (geo: THREE.BufferGeometry, mat: THREE.Material, parent = root, pos: [number,number,number] = [0,0,0]) => {
+    const mesh = new THREE.Mesh(geo, mat); mesh.position.set(...pos); parent.add(mesh); return mesh;
+  };
+  const torso = make(new THREE.CapsuleGeometry(0.43, 0.72, 5, 10), cloth, root, [0,1.58,0]);
+  torso.rotation.x = -0.08;
+  make(new THREE.BoxGeometry(0.78,0.42,0.22), leather, root, [0,1.72,0.23]);
+  make(new THREE.BoxGeometry(0.56,0.13,0.25), bronze, root, [0,1.43,0.22]);
+  make(new THREE.BoxGeometry(0.2,0.58,0.12), teal, root, [0.18,1.28,0.19]).rotation.z = -0.12;
+  make(new THREE.BoxGeometry(0.72,0.16,0.3), leather, root, [0,1.05,0]);
+  make(new THREE.BoxGeometry(0.23,0.12,0.32), bronze, root, [-0.23,1.05,0.03]);
+  make(new THREE.BoxGeometry(0.23,0.12,0.32), bronze, root, [0.23,1.05,0.03]);
 
-  box(root, [0.92, 1.08, 0.52], [0, 1.55, 0], armor);
-  box(root, [0.62, 0.12, 0.56], [0, 2.08, 0], silver);
-  box(root, [0.46, 0.36, 0.12], [0, 1.56, 0.29], black);
-  box(root, [0.22, 0.045, 0.035], [0, 1.58, 0.365], lime);
-
-  const head = new THREE.Group();
-  head.position.set(0, 2.42, 0.02);
-  box(head, [0.82, 0.68, 0.7], [0, 0, 0], armor);
-  box(head, [0.66, 0.3, 0.08], [0, -0.02, 0.365], black);
-  box(head, [0.44, 0.055, 0.045], [0, -0.015, 0.415], lime);
-  box(head, [0.08, 0.5, 0.1], [-0.43, 0, 0], silver);
-  box(head, [0.08, 0.5, 0.1], [0.43, 0, 0], silver);
-  root.add(head);
-  root.userData.head = head;
-
-  const leftArm = new THREE.Group();
-  leftArm.position.set(-0.58, 1.88, 0);
-  box(leftArm, [0.28, 0.68, 0.3], [0, -0.28, 0], silver);
-  box(leftArm, [0.32, 0.22, 0.34], [0, -0.62, 0.02], armor);
-  root.add(leftArm);
-
-  const rightArm = new THREE.Group();
-  rightArm.position.set(0.58, 1.88, 0);
-  box(rightArm, [0.28, 0.68, 0.3], [0, -0.28, 0], silver);
-  box(rightArm, [0.3, 0.22, 0.32], [0, -0.62, 0.02], armor);
-  // A harmless, non-functional energy scanner is a signature silhouette detail.
-  box(rightArm, [0.2, 0.28, 0.48], [0, -0.38, 0.28], black);
-  box(rightArm, [0.12, 0.08, 0.12], [0, -0.38, 0.54], lime);
-  root.add(rightArm);
-  root.userData.arms = [leftArm, rightArm];
-
-  for (const x of [-0.27, 0.27]) {
-    const leg = new THREE.Group();
-    leg.position.set(x, 1.08, 0);
-    box(leg, [0.34, 0.72, 0.38], [0, -0.32, 0], armor);
-    box(leg, [0.4, 0.18, 0.56], [0, -0.72, 0.1], silver);
-    root.add(leg);
+  const head = new THREE.Group(); head.position.set(0,2.38,0.02); root.add(head);
+  make(new THREE.SphereGeometry(0.28,18,14), skin, head, [0,0,0.02]);
+  make(new THREE.SphereGeometry(0.3,18,12,0,Math.PI*2,0,Math.PI*0.68), hair, head, [0,0.08,-0.035]);
+  make(new THREE.SphereGeometry(0.23,14,10), hairLight, head, [-0.2,0.02,0.02]);
+  for(let i=0;i<9;i++){
+    const strand=make(new THREE.CylinderGeometry(0.025,0.045,0.78+(i%3)*0.18,6),i%3===0?hairLight:hair,head,[-0.22+(i%4)*0.13,-0.34-(i%3)*0.08,-0.12-(i%2)*0.05]);
+    strand.rotation.z=-0.16+(i%4)*0.09; strand.rotation.x=-0.1;
   }
-  box(root, [0.24, 0.22, 0.24], [0, 0.98, -0.28], lime);
-  root.scale.setScalar(0.9);
+  const shoulderL=make(new THREE.SphereGeometry(0.23,12,10),leather,root,[-0.48,1.91,0]);
+  const shoulderR=make(new THREE.SphereGeometry(0.23,12,10),leather,root,[0.48,1.91,0]);
+  make(new THREE.BoxGeometry(0.3,0.22,0.34),bronze,root,[-0.48,1.92,0.08]);
+  make(new THREE.BoxGeometry(0.3,0.22,0.34),bronze,root,[0.48,1.92,0.08]);
+  const arms: THREE.Group[]=[];
+  for(const side of [-1,1]){
+    const arm=new THREE.Group(); arm.position.set(side*0.53,1.86,0); root.add(arm);
+    make(new THREE.CapsuleGeometry(0.12,0.46,4,8),cloth,arm,[0,-0.29,0]);
+    make(new THREE.SphereGeometry(0.14,10,8),leather,arm,[0,-0.57,0.02]);
+    make(new THREE.CapsuleGeometry(0.105,0.28,4,8),skin,arm,[0,-0.78,0.03]);
+    arms.push(arm);
+  }
+  const legs: THREE.Group[]=[];
+  for(const side of [-1,1]){
+    const leg=new THREE.Group(); leg.position.set(side*0.23,1.0,0); root.add(leg);
+    make(new THREE.CapsuleGeometry(0.17,0.62,4,8),dark,leg,[0,-0.37,0]);
+    make(new THREE.BoxGeometry(0.36,0.23,0.42),leather,leg,[0,-0.7,0.08]);
+    make(new THREE.BoxGeometry(0.39,0.13,0.52),bronze,leg,[0,-0.39,0.1]);
+    legs.push(leg);
+  }
+  const mantle=make(new THREE.ConeGeometry(0.62,1.28,5,1,true),teal,root,[0,1.25,-0.28]);
+  mantle.rotation.x=-0.18; mantle.rotation.y=Math.PI/5;
+  make(new THREE.BoxGeometry(0.09,1.1,0.12),bronze,root,[-0.31,1.58,-0.02]).rotation.z=-0.18;
+  make(new THREE.BoxGeometry(0.09,1.1,0.12),bronze,root,[0.31,1.58,-0.02]).rotation.z=0.18;
+  root.userData.head=head; root.userData.arms=arms; root.userData.legs=legs;
+  root.scale.setScalar(1.05);
   return root;
 }
 
+function createTree(scene: THREE.Scene, x: number, z: number, scale: number, seed: number) {
+  const group = new THREE.Group(); group.position.set(x,0,z); group.scale.setScalar(scale);
+  const bark = material(seed%2?0x4b3828:0x5b4630,0.08,0.96);
+  const leaves = [0x526d3e,0x71834b,0x8b8b4e,0x3d6542].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:0.94}));
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.48,5.6,8),bark); trunk.position.y=2.8; group.add(trunk);
+  for(let i=0;i<5;i++){
+    const branch=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.18,2.1,6),bark);
+    const a=i*Math.PI*0.4; branch.position.set(Math.cos(a)*0.72,3.7+(i%2)*0.45,Math.sin(a)*0.72);
+    branch.rotation.z=-Math.cos(a)*0.65; branch.rotation.x=Math.sin(a)*0.65; group.add(branch);
+  }
+  for(let i=0;i<13;i++){
+    const a=i*2.399+seed, r=0.55+(i%4)*0.32;
+    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(0.9+(i%3)*0.24,2),leaves[(i+seed)%leaves.length]);
+    crown.position.set(Math.cos(a)*r,4.35+(i%4)*0.35,Math.sin(a)*r); crown.scale.set(1.15,0.75+(i%3)*0.12,1); group.add(crown);
+  }
+  scene.add(group); return group;
+}
+
+function createLandscape(scene: THREE.Scene) {
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180,48,48),new THREE.MeshStandardMaterial({color:0x263324,roughness:1}));
+  ground.rotation.x=-Math.PI/2; ground.position.y=-0.16; scene.add(ground);
+  const mountainMat=material(0x66665b,0.04,1);
+  for(let i=0;i<7;i++){
+    const mountain=new THREE.Mesh(new THREE.ConeGeometry(5.5+(i%3)*2,13+(i%4)*2,7),mountainMat);
+    mountain.position.set(-29+i*9,5.5,-47-(i%2)*5); mountain.rotation.y=i*0.4; scene.add(mountain);
+    const snow=new THREE.Mesh(new THREE.ConeGeometry(2.2,4.4,7),material(0xb8b8a9,0.02,0.98));
+    snow.position.set(mountain.position.x,12.4+(i%3),mountain.position.z); snow.scale.set(1,0.8,1); scene.add(snow);
+  }
+  for(let i=0;i<24;i++){
+    const side=i%2===0?-1:1, z=-4-(i%12)*3.7;
+    createTree(scene,side*(8.5+(i%4)*2.1),z,0.75+(i%3)*0.18,i+3);
+  }
+  const grassMat=new THREE.MeshStandardMaterial({color:0x9b9b4c,roughness:1,side:THREE.DoubleSide});
+  const bladeGeo=new THREE.ConeGeometry(0.055,0.72,4);
+  const grass=new THREE.InstancedMesh(bladeGeo,grassMat,620);
+  const dummy=new THREE.Object3D();
+  for(let i=0;i<620;i++){
+    const x=(Math.random()-0.5)*42,z=2-Math.random()*48;
+    dummy.position.set(x,0.22,z); dummy.rotation.set(0,Math.random()*Math.PI,((Math.random()-0.5)*0.3));
+    const h=0.55+Math.random()*1.25; dummy.scale.set(0.65,h,0.65); dummy.updateMatrix(); grass.setMatrixAt(i,dummy.matrix);
+  }
+  scene.add(grass);
+  const flowers=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055,0.08,0.9,5),material(0x9d6680,0.08,0.85),95);
+  for(let i=0;i<95;i++){dummy.position.set((Math.random()-0.5)*34,0.48,1-Math.random()*43);dummy.rotation.set(0,Math.random()*2,0.08);dummy.scale.set(1,0.8+Math.random()*0.8,1);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);}
+  scene.add(flowers);
+  // A colossal weathered signal-tree and its suspended canopy become the world landmark.
+  const spire=new THREE.Group(); spire.position.set(-12,0,-13);
+  const stone=material(0x716b58,0.58,0.72), bronze=material(0x85633d,0.78,0.34);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.9,13,9),stone); shaft.position.y=6.5; spire.add(shaft);
+  for(let i=0;i<8;i++){const ledge=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.42,1.15),bronze);const a=i*Math.PI/4;ledge.position.set(Math.cos(a)*1.12,2+i*1.15,Math.sin(a)*1.12);ledge.rotation.y=a;spire.add(ledge);}
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(5.4,5.8,0.68,48),bronze);disc.position.y=13.1;spire.add(disc);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(5.55,0.13,10,64),material(0xb08a58,0.85,0.28));rim.rotation.x=Math.PI/2;rim.position.y=13.48;spire.add(rim);
+  scene.add(spire);
+  for(let i=0;i<9;i++) createTree(scene,-27+i*6, -8-(i%3)*8,0.8+(i%3)*0.15,40+i);
+}
 function createPortal(portal: PortalData, scene: THREE.Scene) {
   const group = new THREE.Group();
   group.position.set(portal.x, 0, portal.z);
@@ -127,27 +191,24 @@ function silverMaterial() {
 }
 
 function createWorld(scene: THREE.Scene) {
-  scene.background = new THREE.Color(0x030509);
-  scene.fog = new THREE.FogExp2(0x050912, 0.014);
-  scene.add(new THREE.HemisphereLight(0xc9d9ee, 0x070b12, 2.4));
+  scene.background = new THREE.Color(0x9a8b73);
+  scene.fog = new THREE.FogExp2(0xb0a38b, 0.009);
+  scene.add(new THREE.HemisphereLight(0xffe6c1, 0x243021, 2.0));
 
-  const key = new THREE.DirectionalLight(0xe8f1ff, 3.2);
-  key.position.set(-10, 22, 12);
+  const key = new THREE.DirectionalLight(0xffd39b, 3.7);
+  key.position.set(-22, 28, 12);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x9eb5d2, 1.5);
+  const rim = new THREE.DirectionalLight(0xc8d7a4, 1.7);
   rim.position.set(14, 12, -16);
   scene.add(rim);
-  const coreLight = new THREE.PointLight(0xc6f432, 35, 42, 2);
-  coreLight.position.set(0, 8, -8);
+  const coreLight = new THREE.PointLight(0xd2a46b, 22, 48, 2);
+  coreLight.position.set(-8, 11, -14);
   scene.add(coreLight);
   const backLight = new THREE.PointLight(0x5377a5, 28, 35, 2);
   backLight.position.set(0, 9, -27);
   scene.add(backLight);
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), material(0x080d15, 0.78, 0.38));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.12;
-  scene.add(floor);
+  createLandscape(scene);
 
   const mainPlatform = new THREE.Mesh(new THREE.CylinderGeometry(18, 19.5, 0.72, 64), material(0x111a26, 0.92, 0.26));
   mainPlatform.position.set(0, -0.48, -7);
@@ -271,7 +332,7 @@ export function AccessWorldSection() {
     const camera = new THREE.PerspectiveCamera(48, host.clientWidth / host.clientHeight, 0.1, 120);
     camera.position.set(0, 7.5, 13);
     const portalMeshes = createWorld(scene);
-    const robot = createRobot();
+    const robot = createExplorer();
     robot.position.set(0, 0, 3.5);
     scene.add(robot);
     const cursorHalo = new THREE.Mesh(
@@ -295,6 +356,7 @@ export function AccessWorldSection() {
     const desiredRobot = new THREE.Vector3(0, 0, 3.5);
     const pointer = pointerRef.current;
     const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
       const bounds = renderer.domElement.getBoundingClientRect();
       pointer.x = THREE.MathUtils.clamp(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -1, 1);
       pointer.y = THREE.MathUtils.clamp(((event.clientY - bounds.top) / bounds.height) * 2 - 1, -1, 1);
@@ -419,7 +481,7 @@ export function AccessWorldSection() {
           <div className="max-w-[min(90%,560px)] text-right">
             <p className="mb-2 font-mono text-[9px] tracking-[0.3em] text-[#C6F432] sm:text-[10px]">ACCESS / THE UNIVERSE</p>
             <h2 className="text-2xl font-black leading-[1.35] text-white sm:text-4xl">این‌بار فقط سایت را نمی‌بینی؛ <span className="text-[#C6F432]">واردش می‌شی.</span></h2>
-            <p className="mt-2 max-w-lg text-[11px] leading-6 text-[#B2BDCA] sm:text-sm sm:leading-7">با A-X در دنیای اختصاصی ACCESS حرکت کن، پورتال‌ها را کشف کن و مسیر مناسب ایده‌ات را پیدا کن.</p>
+            <p className="mt-2 max-w-lg text-[11px] leading-6 text-[#B2BDCA] sm:text-sm sm:leading-7">با A-X در سرزمین اختصاصی ACCESS حرکت کن، پورتال‌ها را کشف کن و مسیر مناسب ایده‌ات را پیدا کن.</p>
           </div>
           <div className="hidden shrink-0 items-center gap-2 rounded-full border border-white/10 bg-black/45 px-3 py-2 font-mono text-[10px] text-[#9BA6B6] backdrop-blur-md sm:flex">
             <span className={worldReady ? 'h-1.5 w-1.5 rounded-full bg-[#C6F432] shadow-[0_0_10px_#C6F432]' : 'h-1.5 w-1.5 rounded-full bg-[#8B95A4]'} />
@@ -428,9 +490,9 @@ export function AccessWorldSection() {
         </div>
 
         <div className="relative overflow-hidden border-y border-white/10 bg-[#070B11] shadow-[0_35px_100px_rgba(0,0,0,.5)] sm:rounded-[1.75rem] sm:border">
-          <div ref={mountRef} className="relative h-[calc(100svh-64px)] min-h-[650px] w-full touch-none sm:min-h-[700px] lg:min-h-[calc(100svh-64px)]" />
+          <div ref={mountRef} className="relative h-[calc(100svh-64px)] min-h-[650px] w-full touch-pan-y sm:min-h-[700px] lg:min-h-[calc(100svh-64px)]" />
           <div className="pointer-events-none absolute left-5 top-[170px] rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-left backdrop-blur-md sm:left-8 sm:top-[190px] lg:left-12">
-            <p className="font-mono text-[9px] tracking-[0.22em] text-[#C6F432]">A-X / EXPLORER UNIT</p>
+            <p className="font-mono text-[9px] tracking-[0.22em] text-[#C6F432]">A-X / FIELD EXPLORER</p>
             <p className="mt-1 text-[10px] text-[#D8E0EB]">UNIT 001 · ACCESS CORE</p>
           </div>
 
@@ -463,7 +525,7 @@ export function AccessWorldSection() {
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-4 text-[10px] text-[#7D899A] sm:px-2">
-          <span>موس را حرکت بده تا A-X همراهت بیاید · موبایل: لمس و کشیدن انگشت</span>
+          <span>موس را حرکت بده تا A-X همراهت بیاید · موبایل: با دکمه‌های حرکت جابه‌جا شو و صفحه را عادی اسکرول کن</span>
           <span className="font-mono tracking-[0.16em]">ACCESS / EXPLORE / DISCOVER</span>
         </div>
       </div>
