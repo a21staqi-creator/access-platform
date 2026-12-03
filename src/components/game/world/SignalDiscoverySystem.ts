@@ -10,10 +10,10 @@ export interface SignalPoint {
 }
 
 const SIGNALS: Array<Omit<SignalPoint, 'discovered' | 'marker'>> = [
-  { id: 'old-radio', title: 'رادیوی خاموش', position: new THREE.Vector3(-17, 0, -28), hint: 'پیامی قدیمی در میان نویزها باقی مانده است.' },
-  { id: 'market-ledger', title: 'دفتر بازار', position: new THREE.Vector3(18, 0, -92), hint: 'ردی از آخرین روزهای بازار پیدا شد.' },
-  { id: 'courtyard-mark', title: 'نشان حیاط', position: new THREE.Vector3(-21, 0, -158), hint: 'علامتی روی دیوار مسیر بعدی را نشان می‌دهد.' },
-  { id: 'orchard-beacon', title: 'فرستنده باغ', position: new THREE.Vector3(22, 0, -226), hint: 'سیگنال اصلی از سمت باغ‌ها می‌آید.' },
+  { id: 'old-radio', title: 'رادیوی خاموش', position: new THREE.Vector3(-8, 0, -28), hint: 'پیامی قدیمی در میان نویزها باقی مانده است.' },
+  { id: 'market-ledger', title: 'دفتر بازار', position: new THREE.Vector3(8, 0, -92), hint: 'ردی از آخرین روزهای بازار پیدا شد.' },
+  { id: 'courtyard-mark', title: 'نشان حیاط', position: new THREE.Vector3(-8, 0, -158), hint: 'علامتی روی دیوار مسیر بعدی را نشان می‌دهد.' },
+  { id: 'orchard-beacon', title: 'فرستنده باغ', position: new THREE.Vector3(8, 0, -226), hint: 'سیگنال اصلی از سمت باغ‌ها می‌آید.' },
 ];
 
 export class SignalDiscoverySystem {
