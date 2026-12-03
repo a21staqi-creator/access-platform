@@ -34,7 +34,7 @@ export class CharacterAnimator {
 
   update(deltaSeconds: number, speedRatio = 1): void {
     if (this.activeAction) {
-      const ratio = this.requestedState === 'run' ? speedRatio : 1;
+      const ratio = this.activeState === 'run' && this.requestedState === 'run' ? speedRatio : 1;
       this.activeAction.setEffectiveTimeScale(THREE.MathUtils.clamp(ratio, 0.65, 1.55));
     }
     this.mixer.update(Math.min(Math.max(deltaSeconds, 0), 0.05));
