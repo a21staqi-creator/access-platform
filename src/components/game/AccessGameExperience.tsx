@@ -9,6 +9,7 @@ import { BaghestanWorld } from './world/BaghestanWorld';
 import { VirtualJoystick } from './controls/VirtualJoystick';
 import { ExplorationMinimap } from './ui/ExplorationMinimap';
 import { SignalDiscoverySystem } from './world/SignalDiscoverySystem';
+import { getInstalledAssets } from './core/assetManifest';
 
 type Enemy = { group: THREE.Group; hp: number; cooldown: number };
 type Shot = { mesh: THREE.Mesh; velocity: THREE.Vector3; life: number };
@@ -155,9 +156,11 @@ export function AccessGameExperience() {
     const discoveries=new SignalDiscoverySystem(scene);
     const gate=new THREE.Group();gate.position.set(0,0,-245);const gm=makeMaterial(0x26374a,.95,.18);for(const [x,y,z,sx,sy,sz] of [[-13,8,0,1,16,1],[13,8,0,1,16,1],[0,16,0,27,1,1]] as number[][]){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),gm);m.position.set(x,y,z);gate.add(m);}scene.add(gate);
     let agent=createAgent();agent.position.set(0,0,4);state.agent=agent;scene.add(agent);world.update(agent.position);
+    let disposed=false;
     let characterAnimator:CharacterAnimator|null=null;
-    const characterLoader=new GLTFLoader();characterLoader.setCrossOrigin('anonymous');
-    characterLoader.load('https://tevy.dev/models/casual-walker/v1/lod1.glb',(gltf)=>{
+    const characterLoader=new GLTFLoader();
+    const characterAsset=getInstalledAssets().find(asset=>asset.id==='field-explorer-character');
+    if(characterAsset)characterLoader.load(characterAsset.url,(gltf)=>{
       if(disposed){gltf.scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.dispose());}});return;}
       const model=gltf.scene;model.position.copy(agent.position);model.rotation.y=Math.PI;model.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
       scene.add(model);agent.visible=false;agent=model;state.agent=model;
@@ -173,10 +176,9 @@ export function AccessGameExperience() {
       if(runClip)actions.run=mixer.clipAction(runClip);
       if(turnClip)actions.turn=mixer.clipAction(turnClip);
       characterAnimator=new CharacterAnimator(mixer,actions);
-    },undefined,(error)=>{console.warn('Rigged character could not be loaded; keeping local fallback character.',error);});
+    },undefined,(error)=>{console.warn('Local rigged character asset could not be loaded; keeping original field-explorer model.',error);});
     const enemyGroup=new THREE.Group();scene.add(enemyGroup);
     const shotsGroup=new THREE.Group();scene.add(shotsGroup);
-    let disposed=false;
     const clock=new THREE.Clock();let raf=0,lastUi=0;
     const spawnEnemy=()=>{const e=createDrone();const forward=agent.position.z-THREE.MathUtils.randFloat(24,42);e.position.set((Math.random()-.5)*(gameMode==='open'?42:22),1.5,forward);enemyGroup.add(e);state.enemies.push({group:e,hp:3,cooldown:1.4});};
     const fire=()=>{if(state.energy<4||state.ended)return;state.energy-=4;const m=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:0xffd18a}));const dir=new THREE.Vector3();camera.getWorldDirection(dir);m.position.copy(camera.position).addScaledVector(dir,.85);shotsGroup.add(m);state.shots.push({mesh:m,velocity:dir.multiplyScalar(48),life:1.6});viewModel.position.z=.035;};
