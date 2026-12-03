@@ -49,6 +49,7 @@ export function createDistrict(spec: DistrictSpec): THREE.Group {
   group.name = `district:${spec.id}`;
   group.position.copy(spec.origin);
   const random = seeded(spec.seed);
+  const colliders: Array<{ minX: number; maxX: number; minZ: number; maxZ: number }> = [];
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(spec.size.x, spec.size.y),
     MATERIALS.asphalt,
@@ -74,6 +75,15 @@ export function createDistrict(spec: DistrictSpec): THREE.Group {
       const wall = 0.24;
       const doorway = 1.25;
       const frontSegment = (width - doorway) / 2;
+      const addCollider = (cx: number, cz: number, w: number, d: number) => colliders.push({
+        minX: spec.origin.x + x + cx - w / 2, maxX: spec.origin.x + x + cx + w / 2,
+        minZ: spec.origin.z + z + cz - d / 2, maxZ: spec.origin.z + z + cz + d / 2,
+      });
+      addCollider(-(doorway / 2 + frontSegment / 2), -depth / 2, frontSegment, wall);
+      addCollider(doorway / 2 + frontSegment / 2, -depth / 2, frontSegment, wall);
+      addCollider(0, depth / 2, width, wall);
+      addCollider(-width / 2, 0, wall, depth);
+      addCollider(width / 2, 0, wall, depth);
       // Front facade has a real doorway; side and rear walls define an interior volume.
       addBox(building, new THREE.BoxGeometry(frontSegment, height, wall), wallMaterial,
         new THREE.Vector3(-(doorway / 2 + frontSegment / 2), height / 2, -depth / 2));
@@ -125,6 +135,7 @@ export function createDistrict(spec: DistrictSpec): THREE.Group {
   }
 
   group.userData.district = spec.id;
+  group.userData.colliders = colliders;
   group.userData.streamBounds = new THREE.Box3().setFromObject(group);
   return group;
 }
