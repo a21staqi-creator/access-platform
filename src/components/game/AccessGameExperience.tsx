@@ -28,7 +28,32 @@ function createAgent() {
  for(const [side,arm] of [[-1,leftArm],[1,rightArm]] as [number,THREE.Group][]){add(new THREE.CapsuleGeometry(.115,.36,7,12),hoodie,[0,-.23,0],arm).rotation.z=side*.08;add(new THREE.CylinderGeometry(.105,.11,.11,14),trim,[0,-.48,0],arm);add(new THREE.SphereGeometry(.085,14,12),skin,[0,-.57,-.015],arm);}
  const leftLeg=new THREE.Group(),rightLeg=new THREE.Group();leftLeg.position.set(-.18,.92,0);rightLeg.position.set(.18,.92,0);root.add(leftLeg,rightLeg);
  for(const leg of [leftLeg,rightLeg]){add(new THREE.CapsuleGeometry(.145,.43,7,14),pants,[0,-.25,0],leg);add(new THREE.BoxGeometry(.26,.16,.29),pants,[0,-.49,-.015],leg);add(new THREE.BoxGeometry(.29,.16,.43),boots,[0,-.57,-.075],leg);}
- add(new THREE.BoxGeometry(.42,.55,.2),trim,[0,1.42,.24],root);root.userData.motion={leftArm,rightArm,leftLeg,rightLeg,torso};return root;
+ add(new THREE.BoxGeometry(.42,.55,.2),trim,[0,1.42,.24],root);
+ const chestRig=new THREE.Group();chestRig.position.set(0,1.38,-.235);root.add(chestRig);
+ add(new THREE.BoxGeometry(.48,.44,.075),trim,[0,0,0],chestRig);
+ for(const side of [-1,1]){
+   const strap=add(new THREE.BoxGeometry(.075,.62,.055),boots,[side*.22,.08,-.035],chestRig);strap.rotation.z=side*-.22;
+   const pouch=add(new THREE.BoxGeometry(.16,.19,.12),hoodie,[side*.16,-.19,-.085],chestRig);pouch.rotation.z=side*.04;
+   add(new THREE.BoxGeometry(.11,.055,.025),metal,[side*.16,-.17,-.15],chestRig);
+   const shoulder=add(new THREE.SphereGeometry(.16,14,10),trim,[side*.38,1.61,-.015],root);shoulder.scale.set(1,.72,1.1);
+   const knee=add(new THREE.BoxGeometry(.27,.2,.1),trim,[side*.18,.42,-.17],root);knee.rotation.z=side*.04;
+   add(new THREE.BoxGeometry(.31,.045,.045),metal,[side*.18,.42,-.23],root);
+ }
+ const backpack=new THREE.Group();backpack.position.set(0,1.42,.31);root.add(backpack);
+ add(new THREE.BoxGeometry(.52,.72,.28),hoodie,[0,0,0],backpack);
+ add(new THREE.BoxGeometry(.42,.25,.08),trim,[0,.2,.17],backpack);
+ add(new THREE.BoxGeometry(.36,.14,.08),boots,[0,-.24,.17],backpack);
+ for(const side of [-1,1]){
+   const sidePocket=add(new THREE.BoxGeometry(.12,.28,.2),trim,[side*.29,-.06,.02],backpack);sidePocket.rotation.z=side*.08;
+   add(new THREE.BoxGeometry(.08,.58,.055),boots,[side*.22,.02,.17],backpack);
+ }
+ const collar=add(new THREE.TorusGeometry(.22,.055,8,24),trim,[0,1.77,0],root);collar.rotation.x=Math.PI/2;
+ const belt=add(new THREE.CylinderGeometry(.31,.31,.09,20),boots,[0,.99,0],root);belt.scale.set(1,.55,.82);
+ const radio=add(new THREE.BoxGeometry(.12,.22,.07),trim,[.27,1.63,.24],root);radio.rotation.z=.12;
+ const antenna=add(new THREE.CylinderGeometry(.012,.012,.34,7),metal,[.3,1.9,.25],root);antenna.rotation.z=-.1;
+ const wristModule=add(new THREE.BoxGeometry(.14,.11,.11),metal,[.39,1.18,-.02],root);wristModule.rotation.z=.2;
+ add(new THREE.BoxGeometry(.085,.045,.012),makeMaterial(0xc6f432,.4,.25,0x557700),[.39,1.19,-.08],root);
+ root.userData.motion={leftArm,rightArm,leftLeg,rightLeg,torso};return root;
 }
 function createDrone() {
   const g=new THREE.Group(), shell=makeMaterial(0x252f40,.9,.22), glow=makeMaterial(0xff3f72,.4,.2,0xc50042);
