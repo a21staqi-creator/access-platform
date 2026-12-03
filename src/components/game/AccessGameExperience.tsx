@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { ArrowLeft, Crosshair, Heart, Shield, Zap, RotateCcw, Maximize2 } from 'lucide-react';
+import { ArrowLeft, Crosshair, Heart, Shield, RotateCcw, Maximize2 } from 'lucide-react';
 import { ZeroSignalLobby } from './ui/ZeroSignalLobby';
 import { chooseInitialQuality, QUALITY_PROFILES, applyQuality } from './core/qualityProfiles';
 import { CharacterAnimator } from './character/CharacterAnimator';
