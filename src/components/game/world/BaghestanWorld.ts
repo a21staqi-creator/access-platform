@@ -39,6 +39,18 @@ export class BaghestanWorld {
     this.loaded.clear();
   }
 
+  isBlocked(position: THREE.Vector3, radius = 0.42): boolean {
+    for (const district of this.loaded.values()) {
+      const colliders = district.userData.colliders as Array<{ minX: number; maxX: number; minZ: number; maxZ: number }> | undefined;
+      if (!colliders) continue;
+      for (const wall of colliders) {
+        if (position.x + radius > wall.minX && position.x - radius < wall.maxX &&
+            position.z + radius > wall.minZ && position.z - radius < wall.maxZ) return true;
+      }
+    }
+    return false;
+  }
+
   getLoadedDistrictIds(): string[] {
     return [...this.loaded.keys()];
   }
