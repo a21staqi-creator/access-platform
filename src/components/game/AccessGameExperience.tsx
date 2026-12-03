@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { ArrowLeft, Crosshair, Heart, Shield, Zap, RotateCcw, Maximize2 } from 'lucide-react';
+
+type Enemy = { group: THREE.Group; hp: number; cooldown: number };
+type Shot = { mesh: THREE.Mesh; velocity: THREE.Vector3; life: number };
+
+function makeMaterial(color:number, metalness=0.65, roughness=0.3, emissive=0) {
+  return new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, emissiveIntensity: emissive ? 1.8 : 0 });
+}
+
+function createAgent() {
+  const root = new THREE.Group();
+  const black=makeMaterial(0x10151e,0.65,0.36), armor=makeMaterial(0x8795a7,0.82,0.23), silver=makeMaterial(0xc5cbd2,0.72,0.25), cyan=makeMaterial(0x32e9ee,0.35,0.18,0x10aeb8), skin=makeMaterial(0xd8b2a1,0.05,0.65), hair=makeMaterial(0xc7cbd0,0.18,0.52), dark=makeMaterial(0x080b12,0.4,0.4);
+  const add=(geo:THREE.BufferGeometry,mat:THREE.Material,pos:[number,number,number],parent=root)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.castShadow=true;parent.add(m);return m;};
+  const torso=new THREE.Group();torso.position.y=1.38;root.add(torso);
+  add(new THREE.CapsuleGeometry(.34,.66,7,14),black,[0,0,0],torso);
+  add(new THREE.BoxGeometry(.64,.42,.2),armor,[0,.02,.22],torso);
+  add(new THREE.BoxGeometry(.28,.11,.06),cyan,[0,.03,.34],torso);
+  for(const s of [-1,1]){
+    const shoulder=add(new THREE.SphereGeometry(.2,20,16),silver,[s*.39,.22,0],torso);shoulder.scale.set(1,.8,1);
+    add(new THREE.CapsuleGeometry(.12,.48,6,12),black,[s*.42,-.28,.02],torso);
+    add(new THREE.BoxGeometry(.23,.18,.24),armor,[s*.42,-.43,.04],torso);
+    add(new THREE.CapsuleGeometry(.105,.32,6,12),silver,[s*.42,-.67,.04],torso);
+    add(new THREE.BoxGeometry(.2,.13,.22),dark,[s*.42,-.91,.08],torso);
+    const leg=new THREE.Group();leg.position.set(s*.2,.88,0);root.add(leg);
+    add(new THREE.CapsuleGeometry(.145,.52,6,12),black,[0,-.28,0],leg);
+    add(new THREE.BoxGeometry(.28,.2,.3),armor,[0,-.48,.04],leg);
+    add(new THREE.BoxGeometry(.3,.23,.43),dark,[0,-.68,.12],leg);
+    add(new THREE.BoxGeometry(.24,.035,.035),cyan,[0,-.65,.34],leg);
+  }
+  add(new THREE.CylinderGeometry(.13,.15,.18,16),dark,[0,1.9,0]);
+  const head=new THREE.Group();head.position.set(0,2.18,.02);root.add(head);
+  add(new THREE.SphereGeometry(.25,28,22),skin,[0,0,0],head);
+  add(new THREE.SphereGeometry(.29,28,18,0,Math.PI*2,0,Math.PI*.62),hair,[0,.12,-.035],head);
+  for(let i=0;i<15;i++){
+    const s=i%2?1:-1,x=s*(.035+(i%6)*.035);
+    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,.27,-.02),new THREE.Vector3(x+s*.06,.08,.08),new THREE.Vector3(x+s*.12,-.18,.08),new THREE.Vector3(x+s*.15,-.36,.015)]);
+    add(new THREE.TubeGeometry(curve,18,.028,7,false),hair,[0,0,0],head);
+  }
+  const visor=add(new THREE.SphereGeometry(.265,28,16,0,Math.PI*2,.22,.78),dark,[0,.055,.13],head);visor.scale.set(1.02,.68,.52);
+  add(new THREE.BoxGeometry(.16,.035,.025),cyan,[.08,.075,.275],head);
+  const blade=add(new THREE.BoxGeometry(.1,1.35,.13),silver,[-.4,1.7,-.22]);blade.rotation.z=-.3;
+  return root;
+}
+
+function createDrone() {
+  const g=new THREE.Group(), shell=makeMaterial(0x252f40,.9,.22), glow=makeMaterial(0xff3f72,.4,.2,0xc50042);
+  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,2),shell);g.add(core);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.67,.055,8,36),glow);ring.rotation.x=Math.PI/2;g.add(ring);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;const arm=new THREE.Mesh(new THREE.BoxGeometry(.85,.08,.12),shell);arm.position.set(Math.cos(a)*.42,0,Math.sin(a)*.42);arm.rotation.y=-a;g.add(arm);}
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),glow);eye.position.z=.4;g.add(eye);
+  return g;
+}
+
+export function AccessGameExperience() {
+  const hostRef=useRef<HTMLDivElement>(null);
+  const keys=useRef(new Set<string>());
+  const actions=useRef({fire:false,dash:false,shield:false});
+  const game=useRef<{agent?:THREE.Group;enemies:Enemy[];shots:Shot[];health:number;energy:number;score:number;wave:number;spawn:number;ended:boolean}>({enemies:[],shots:[],health:100,energy:100,score:0,wave:1,spawn:0,ended:false});
+  const [started,setStarted]=useState(false);
+  const [health,setHealth]=useState(100);
+  const [energy,setEnergy]=useState(100);
+  const [score,setScore]=useState(0);
+  const [wave,setWave]=useState(1);
+  const [mission,setMission]=useState('هسته سیگنال را بازیابی کن');
+  const [gameOver,setGameOver]=useState(false);
+  const [orientationHint,setOrientationHint]=useState(false);
+  const [muted,setMuted]=useState(true);
+
+  const begin = useCallback(async () => {
+    try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.(); } catch {}
+    try { const orientation = screen.orientation as ScreenOrientation & { lock?: (v:string)=>Promise<void> }; await orientation.lock?.('landscape'); } catch { setOrientationHint(!window.matchMedia('(orientation: landscape)').matches); }
+    game.current={enemies:[],shots:[],health:100,energy:100,score:0,wave:1,spawn:0,ended:false};
+    setHealth(100);setEnergy(100);setScore(0);setWave(1);setGameOver(false);setMission('هسته سیگنال را بازیابی کن');setStarted(true);
+  },[]);
+
+  useEffect(()=>{
+    if(!started||!hostRef.current)return;
+    const host=hostRef.current, state=game.current;
+    const mobile=matchMedia('(pointer:coarse)').matches;
+    let renderer:THREE.WebGLRenderer;
+    try{renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});}catch{return;}
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.2:1.7));renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+    renderer.domElement.className='absolute inset-0 h-full w-full';renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';host.appendChild(renderer.domElement);
+    const scene=new THREE.Scene();scene.background=new THREE.Color(0x050914);scene.fog=new THREE.FogExp2(0x07101d,.012);
+    const camera=new THREE.PerspectiveCamera(58,host.clientWidth/host.clientHeight,.1,180);
+    scene.add(new THREE.HemisphereLight(0x9ab8d5,0x070b14,1.45));
+    const key=new THREE.DirectionalLight(0xd5e7ff,3.2);key.position.set(-12,22,10);scene.add(key);
+    const cyanLight=new THREE.PointLight(0x25dce8,36,55,2);cyanLight.position.set(0,9,-18);scene.add(cyanLight);
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,180),makeMaterial(0x080f1c,.94,.28));floor.rotation.x=-Math.PI/2;floor.position.y=-.12;scene.add(floor);
+    const grid=new THREE.GridHelper(160,100,0x2a8798,0x183047);grid.position.y=-.1;const mats=Array.isArray(grid.material)?grid.material:[grid.material];mats.forEach(m=>{m.transparent=true;m.opacity=.24;});scene.add(grid);
+    const towerMat=makeMaterial(0x111d2c,.9,.22),edge=new THREE.MeshBasicMaterial({color:0x26dce5});
+    for(let i=0;i<58;i++){const side=i%2?1:-1,z=-12-(i%29)*5.5,h=14+(i%7)*5,w=2.8+(i%4);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),towerMat);b.position.set(side*(15+(i%4)*4),h/2,z);scene.add(b);const l=new THREE.Mesh(new THREE.BoxGeometry(.055,h*.86,.06),edge);l.position.set(b.position.x-w*.36,h*.5,z+w*.51);scene.add(l);}
+    for(let i=0;i<22;i++){const x=(i-11)*2.1;const beam=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,65),new THREE.MeshBasicMaterial({color:i%3?0x1b7c9a:0xc6f432,transparent:true,opacity:.38}));beam.position.set(x,.03,-26);scene.add(beam);}
+    const gate=new THREE.Group();gate.position.set(0,0,-42);const gm=makeMaterial(0x26374a,.95,.18);for(const [x,y,z,sx,sy,sz] of [[-13,8,0,1,16,1],[13,8,0,1,16,1],[0,16,0,27,1,1]] as number[][]){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),gm);m.position.set(x,y,z);gate.add(m);}scene.add(gate);
+    const agent=createAgent();agent.position.set(0,0,4);scene.add(agent);state.agent=agent;
+    const enemyGroup=new THREE.Group();scene.add(enemyGroup);
+    const shotsGroup=new THREE.Group();scene.add(shotsGroup);
+    const clock=new THREE.Clock();let raf=0,disposed=false,lastUi=0;
+    const spawnEnemy=()=>{const e=createDrone();e.position.set((Math.random()-.5)*22,1.5,-35-Math.random()*12);enemyGroup.add(e);state.enemies.push({group:e,hp:3,cooldown:1.4});};
+    const fire=()=>{if(state.energy<4||state.ended)return;state.energy-=4;const m=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0x58f8ff}));m.position.copy(agent.position).add(new THREE.Vector3(0,1.65,-.65));shotsGroup.add(m);state.shots.push({mesh:m,velocity:new THREE.Vector3(0,0,-36),life:2.1});};
+    const onDown=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','j','k','shift'].includes(k)){e.preventDefault();keys.current.add(k);}};
+    const onUp=(e:KeyboardEvent)=>keys.current.delete(e.key.toLowerCase());const clear=()=>keys.current.clear();
+    window.addEventListener('keydown',onDown,{passive:false});window.addEventListener('keyup',onUp);window.addEventListener('blur',clear);
+    const resize=()=>{if(disposed)return;const w=Math.max(host.clientWidth,1),h=Math.max(host.clientHeight,1);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};const ro=new ResizeObserver(resize);ro.observe(host);
+    const animate=()=>{if(disposed)return;raf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035),t=clock.elapsedTime;
+      if(state.ended){renderer.render(scene,camera);return;}
+      const moving=new THREE.Vector3();if(keys.current.has('w')||keys.current.has('arrowup'))moving.z-=1;if(keys.current.has('s')||keys.current.has('arrowdown'))moving.z+=1;if(keys.current.has('a')||keys.current.has('arrowleft'))moving.x-=1;if(keys.current.has('d')||keys.current.has('arrowright'))moving.x+=1;
+      const dash=actions.current.dash||keys.current.has('shift');const speed=dash?15:7.5;if(moving.lengthSq())moving.normalize().multiplyScalar(speed*dt);
+      agent.position.x=THREE.MathUtils.clamp(agent.position.x+moving.x,-12,12);agent.position.z=THREE.MathUtils.clamp(agent.position.z+moving.z,-2,14);
+      if(moving.lengthSq())agent.rotation.y=THREE.MathUtils.lerp(agent.rotation.y,Math.atan2(moving.x,-moving.z),.14);
+      agent.position.y=Math.sin(t*9)*.025;
+      if(actions.current.fire||keys.current.has('j')){if(t-state.spawn>.18){fire();state.spawn=t;}}
+      if(actions.current.dash||keys.current.has('shift'))state.energy=Math.max(0,state.energy-18*dt);else state.energy=Math.min(100,state.energy+7*dt);
+      if(actions.current.shield||keys.current.has('k'))state.energy=Math.max(0,state.energy-12*dt);
+      if(state.enemies.length<Math.min(3+state.wave,8)&&Math.random()<dt*.55)spawnEnemy();
+      for(let i=state.enemies.length-1;i>=0;i--){const enemy=state.enemies[i],g=enemy.group;g.position.y=1.4+Math.sin(t*2+i)*.18;g.position.z+=dt*(2.3+state.wave*.25);g.position.x+=Math.sin(t*1.7+i)*dt*1.1;g.lookAt(agent.position.x,1.4,agent.position.z);enemy.cooldown-=dt;
+        if(g.position.distanceTo(agent.position)<2.1&&enemy.cooldown<=0){if(!(actions.current.shield||keys.current.has('k'))){state.health=Math.max(0,state.health-9);}enemy.cooldown=1.1;}
+        if(g.position.z>agent.position.z+2){enemyGroup.remove(g);state.enemies.splice(i,1);state.health=Math.max(0,state.health-5);}
+      }
+      for(let i=state.shots.length-1;i>=0;i--){const s=state.shots[i];s.mesh.position.addScaledVector(s.velocity,dt);s.life-=dt;let hit=false;for(let j=state.enemies.length-1;j>=0;j--){const en=state.enemies[j];if(s.mesh.position.distanceTo(en.group.position)<1.15){en.hp--;hit=true;if(en.hp<=0){enemyGroup.remove(en.group);state.enemies.splice(j,1);state.score+=100;}break;}}if(hit||s.life<=0){shotsGroup.remove(s.mesh);s.mesh.geometry.dispose();(s.mesh.material as THREE.Material).dispose();state.shots.splice(i,1);}}
+      if(state.score>=state.wave*600){state.wave++;setWave(state.wave);setMission(state.wave===2?'به دروازه مرکزی برس':state.wave===3?'هسته نگهبان را از کار بینداز':'مسیر خروج را باز کن');}
+      if(state.health<=0){state.ended=true;setGameOver(true);}
+      camera.position.lerp(new THREE.Vector3(agent.position.x*.35,5.1,agent.position.z+10.5),.055);camera.lookAt(agent.position.x,1.4,agent.position.z-7.5);renderer.render(scene,camera);
+      if(t-lastUi>.15){lastUi=t;setHealth(Math.round(state.health));setEnergy(Math.round(state.energy));setScore(state.score);}
+    };animate();
+    return()=>{disposed=true;cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);window.removeEventListener('blur',clear);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});renderer.domElement.remove();};
+  },[started]);
+
+  const press=(name:'fire'|'dash'|'shield',value:boolean)=>{actions.current[name]=value;};
+  return <div className="access-game-root fixed inset-0 z-[100] overflow-hidden bg-[#050914] text-white select-none" style={{touchAction:'none',userSelect:'none',WebkitUserSelect:'none'}}>
+    <style>{`
+      .access-game-root *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+      .access-game-root button{touch-action:none}
+      .access-game-viewport{position:absolute;inset:0}
+      @media (orientation:portrait){.access-game-viewport{width:100dvh;height:100vw;left:50%;top:50%;right:auto;bottom:auto;inset:auto;transform:translate(-50%,-50%) rotate(90deg)}}
+      .access-hud{background:linear-gradient(135deg,rgba(7,14,25,.92),rgba(7,14,25,.55));border:1px solid rgba(123,218,237,.22);box-shadow:0 12px 45px #0007;backdrop-filter:blur(14px)}
+    `}</style>
+    <div className="access-game-viewport">
+      <div ref={hostRef} className="absolute inset-0"/>
+      {!started&&<div className="absolute inset-0 z-30 grid place-items-center bg-[radial-gradient(ellipse_at_50%_45%,rgba(16,87,117,.32),transparent_55%),linear-gradient(110deg,#050914,#101d30_55%,#050914)] p-6 text-center">
+        <div className="max-w-3xl"><p className="font-mono text-xs tracking-[.45em] text-cyan-300">ACCESS ORIGINAL GAME / CHAPTER 01</p><h1 className="mt-4 text-4xl font-black tracking-[.08em] sm:text-6xl">ZERO SIGNAL</h1><p className="mt-4 text-sm leading-8 text-slate-300 sm:text-base">شبکه خاموش شده. شهر در قرنطینه است. آخرین اپراتور باید هسته مرکزی را دوباره روشن کند.</p><div className="mx-auto mt-7 grid max-w-2xl gap-3 text-right sm:grid-cols-3"><div className="access-hud rounded-xl p-3"><b className="text-cyan-300">01 / بیداری</b><p className="mt-1 text-xs text-slate-300">ورود به منطقه صفر و عبور از پهپادهای نگهبان</p></div><div className="access-hud rounded-xl p-3"><b className="text-cyan-300">02 / نفوذ</b><p className="mt-1 text-xs text-slate-300">رسیدن به دروازه مرکزی و شکستن قفل شبکه</p></div><div className="access-hud rounded-xl p-3"><b className="text-cyan-300">03 / بازگشت سیگنال</b><p className="mt-1 text-xs text-slate-300">رویارویی با هسته نگهبان و نجات شهر</p></div></div><button onClick={begin} className="mt-8 inline-flex items-center gap-3 rounded-xl bg-cyan-300 px-8 py-4 font-black text-slate-950 shadow-[0_0_45px_#32e9ee55] transition hover:scale-105"><Zap className="h-5 w-5"/>شروع مأموریت</button><p className="mt-4 text-[10px] tracking-widest text-slate-400">LANDSCAPE EXPERIENCE · TOUCH / KEYBOARD</p></div>
+      </div>}
+      {started&&<><div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 p-3 sm:p-5"><div className="access-hud min-w-[160px] rounded-xl p-3"><div className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-cyan-300"><Heart className="h-3.5 w-3.5"/>VITAL</div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-rose-400" style={{width:health+'%'}}/></div><div className="mt-2 flex items-center justify-between text-[10px] text-slate-300"><span>{health}%</span><span>SHIELD {energy}%</span></div><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-cyan-300" style={{width:energy+'%'}}/></div></div><div className="access-hud rounded-xl px-5 py-3 text-center"><p className="font-mono text-[9px] tracking-[.3em] text-cyan-300">MISSION / ZERO SIGNAL</p><p className="mt-1 text-sm font-bold">{mission}</p><p className="mt-1 font-mono text-[10px] text-slate-400">WAVE {wave} · SCORE {score.toString().padStart(6,'0')}</p></div><button onClick={()=>{setStarted(false);}} className="pointer-events-auto access-hud rounded-lg p-3 text-xs">خروج <ArrowLeft className="inline h-4 w-4"/></button></div>
+      <div className="absolute bottom-4 left-4 z-20 flex gap-2 sm:bottom-7 sm:left-7"><div className="grid grid-cols-3 gap-1"><span/><button onPointerDown={()=>keys.current.add('w')} onPointerUp={()=>keys.current.delete('w')} onPointerLeave={()=>keys.current.delete('w')} className="access-hud h-11 w-11 rounded-lg">▲</button><span/><button onPointerDown={()=>keys.current.add('a')} onPointerUp={()=>keys.current.delete('a')} onPointerLeave={()=>keys.current.delete('a')} className="access-hud h-11 w-11 rounded-lg">◀</button><button onPointerDown={()=>keys.current.add('s')} onPointerUp={()=>keys.current.delete('s')} onPointerLeave={()=>keys.current.delete('s')} className="access-hud h-11 w-11 rounded-lg">▼</button><button onPointerDown={()=>keys.current.add('d')} onPointerUp={()=>keys.current.delete('d')} onPointerLeave={()=>keys.current.delete('d')} className="access-hud h-11 w-11 rounded-lg">▶</button></div></div>
+      <div className="absolute bottom-5 right-5 z-20 flex items-end gap-2 sm:bottom-8 sm:right-8"><button onPointerDown={()=>press('dash',true)} onPointerUp={()=>press('dash',false)} onPointerLeave={()=>press('dash',false)} className="access-hud rounded-full px-4 py-4 text-[10px] font-bold text-cyan-200">DASH</button><button onPointerDown={()=>press('shield',true)} onPointerUp={()=>press('shield',false)} onPointerLeave={()=>press('shield',false)} className="access-hud rounded-full p-4 text-cyan-200"><Shield/></button><button onPointerDown={()=>press('fire',true)} onPointerUp={()=>press('fire',false)} onPointerLeave={()=>press('fire',false)} className="flex h-20 w-20 items-center justify-center rounded-full border border-cyan-200/60 bg-cyan-300/20 text-cyan-100 shadow-[0_0_35px_#32e9ee55]"><Crosshair className="h-8 w-8"/></button></div>
+      {gameOver&&<div className="absolute inset-0 z-40 grid place-items-center bg-black/75 p-5 text-center backdrop-blur-md"><div className="access-hud rounded-2xl p-8"><h2 className="text-3xl font-black">SIGNAL LOST</h2><p className="mt-3 text-sm text-slate-300">اپراتور از شبکه خارج شد؛ مأموریت را دوباره آغاز کن.</p><button onClick={begin} className="mt-6 rounded-xl bg-cyan-300 px-6 py-3 font-bold text-slate-950"><RotateCcw className="mr-2 inline h-4 w-4"/>تلاش دوباره</button></div></div>}</>}
+      {orientationHint&&<div className="pointer-events-none absolute inset-0 z-50 grid place-items-center bg-slate-950/95 text-center"><div><Maximize2 className="mx-auto h-12 w-12 rotate-90 text-cyan-300"/><p className="mt-4 text-lg font-bold">گوشی را افقی نگه دار</p><p className="mt-2 text-xs text-slate-400">برای تجربه کامل بازی، چرخش خودکار صفحه را فعال کن.</p><button onClick={()=>setOrientationHint(false)} className="pointer-events-auto mt-5 rounded-lg bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950">ادامه</button></div></div>}
+    </div>
+  </div>;
+}
