@@ -65,17 +65,42 @@ export function createDistrict(spec: DistrictSpec): THREE.Group {
       const height = 3.2 + random() * 4.8;
       const x = side * (streetWidth / 2 + 3 + random() * 5);
       const z = -spec.size.y / 2 + index * (spec.size.y / 9) + (random() - 0.5) * 2;
-      const shell = addBox(
-        group, new THREE.BoxGeometry(width, height, depth),
-        random() > 0.55 ? MATERIALS.plaster : MATERIALS.fadedPlaster,
-        new THREE.Vector3(x, height / 2, z), (random() - 0.5) * 0.08,
-      );
-      shell.name = 'ruined-building-shell';
-      const roof = addBox(
-        group, new THREE.BoxGeometry(width * 1.04, 0.22, depth * 1.04),
-        MATERIALS.brick, new THREE.Vector3(x, height + 0.05, z),
-      );
-      roof.name = 'broken-roof-slab';
+      const building = new THREE.Group();
+      building.position.set(x, 0, z);
+      building.rotation.y = (random() - 0.5) * 0.08;
+      building.name = 'enterable-ruined-building';
+      group.add(building);
+      const wallMaterial = random() > 0.55 ? MATERIALS.plaster : MATERIALS.fadedPlaster;
+      const wall = 0.24;
+      const doorway = 1.25;
+      const frontSegment = (width - doorway) / 2;
+      // Front facade has a real doorway; side and rear walls define an interior volume.
+      addBox(building, new THREE.BoxGeometry(frontSegment, height, wall), wallMaterial,
+        new THREE.Vector3(-(doorway / 2 + frontSegment / 2), height / 2, -depth / 2));
+      addBox(building, new THREE.BoxGeometry(frontSegment, height, wall), wallMaterial,
+        new THREE.Vector3(doorway / 2 + frontSegment / 2, height / 2, -depth / 2));
+      addBox(building, new THREE.BoxGeometry(doorway, Math.max(0.35, height - 2.25), wall), wallMaterial,
+        new THREE.Vector3(0, height - Math.max(0.35, height - 2.25) / 2, -depth / 2));
+      addBox(building, new THREE.BoxGeometry(wall, height, depth), wallMaterial,
+        new THREE.Vector3(-width / 2, height / 2, 0));
+      addBox(building, new THREE.BoxGeometry(wall, height, depth), wallMaterial,
+        new THREE.Vector3(width / 2, height / 2, 0));
+      addBox(building, new THREE.BoxGeometry(width, height, wall), wallMaterial,
+        new THREE.Vector3(0, height / 2, depth / 2));
+      addBox(building, new THREE.BoxGeometry(width, 0.18, depth), MATERIALS.rubble,
+        new THREE.Vector3(0, 0.02, 0));
+      // Collapsed roof sections leave sightlines into the ruined interiors.
+      addBox(building, new THREE.BoxGeometry(width * 0.42, 0.22, depth * 0.7), MATERIALS.brick,
+        new THREE.Vector3(-width * 0.28, height + 0.05, depth * 0.08));
+      addBox(building, new THREE.BoxGeometry(width * 0.28, 0.22, depth * 0.34), MATERIALS.brick,
+        new THREE.Vector3(width * 0.34, height + 0.05, -depth * 0.28));
+      // Interior furniture silhouettes and a broken doorway threshold.
+      addBox(building, new THREE.BoxGeometry(1.1, 0.75, 0.48), MATERIALS.rubble,
+        new THREE.Vector3(width * 0.2, 0.48, depth * 0.12));
+      addBox(building, new THREE.BoxGeometry(0.12, 1.45, 0.14), MATERIALS.brick,
+        new THREE.Vector3(-width * 0.28, 0.73, depth * 0.22));
+      addBox(building, new THREE.BoxGeometry(doorway, 0.12, 0.5), MATERIALS.brick,
+        new THREE.Vector3(0, 0.06, -depth / 2 - 0.08));
 
       for (let floor = 0; floor < Math.max(1, Math.floor(height / 2.4)); floor++) {
         const window = addBox(
