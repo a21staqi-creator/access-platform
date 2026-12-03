@@ -186,7 +186,7 @@ export function AccessGameExperience() {
     const characterAsset=getInstalledAssets().find(asset=>asset.id==='field-explorer-character');
     if(characterAsset)characterLoader.load(characterAsset.url,(gltf)=>{
       if(disposed){gltf.scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.dispose());}});return;}
-      const model=gltf.scene;model.position.copy(agent.position);model.rotation.y=Math.PI;model.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+      const model=gltf.scene;let hasSkinnedRig=false;model.traverse(o=>{if(o instanceof THREE.SkinnedMesh)hasSkinnedRig=true;});if(!hasSkinnedRig||gltf.animations.length===0){console.warn('Character asset rejected: a skinned rig and animation clips are required.');model.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.dispose());}});return;}model.position.copy(agent.position);model.rotation.y=Math.PI;model.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
       scene.add(model);agent.visible=false;agent=model;state.agent=model;
       const mixer=new THREE.AnimationMixer(model);
       const findClip=(patterns:RegExp[])=>gltf.animations.find(c=>patterns.some(p=>p.test(c.name)));
