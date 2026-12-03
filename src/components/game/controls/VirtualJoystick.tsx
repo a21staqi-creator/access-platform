@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 
 export interface JoystickVector { x: number; y: number; }
 
@@ -12,7 +12,7 @@ export function VirtualJoystick({ onChange, size = 132 }: Props) {
   const pointer = useRef<number | null>(null);
   const [value, setValue] = useState<JoystickVector>({ x: 0, y: 0 });
 
-  const update = (event: React.PointerEvent<HTMLDivElement>) => {
+  const update = (event: PointerEvent<HTMLDivElement>) => {
     const rect = pad.current?.getBoundingClientRect();
     if (!rect) return;
     const radius = Math.min(rect.width, rect.height) * 0.34;
