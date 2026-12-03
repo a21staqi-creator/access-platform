@@ -59,6 +59,7 @@ export function AccessGameExperience() {
   const actions=useRef({fire:false,dash:false,shield:false});
   const game=useRef<{agent?:THREE.Group;enemies:Enemy[];shots:Shot[];health:number;energy:number;score:number;wave:number;spawn:number;ended:boolean}>({enemies:[],shots:[],health:100,energy:100,score:0,wave:1,spawn:0,ended:false});
   const [started,setStarted]=useState(false);
+  const [runId,setRunId]=useState(0);
   const [health,setHealth]=useState(100);
   const [energy,setEnergy]=useState(100);
   const [score,setScore]=useState(0);
@@ -71,7 +72,7 @@ export function AccessGameExperience() {
     try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.(); } catch {}
     try { const orientation = screen.orientation as ScreenOrientation & { lock?: (v:string)=>Promise<void> }; await orientation.lock?.('landscape'); } catch { setOrientationHint(!window.matchMedia('(orientation: landscape)').matches); }
     game.current={enemies:[],shots:[],health:100,energy:100,score:0,wave:1,spawn:0,ended:false};
-    setHealth(100);setEnergy(100);setScore(0);setWave(1);setGameOver(false);setMission('هسته سیگنال را بازیابی کن');setStarted(true);
+    setHealth(100);setEnergy(100);setScore(0);setWave(1);setGameOver(false);setRunId(v=>v+1);setMission('هسته سیگنال را بازیابی کن');setStarted(true);
   },[]);
 
   useEffect(()=>{
@@ -125,7 +126,7 @@ export function AccessGameExperience() {
       if(t-lastUi>.15){lastUi=t;setHealth(Math.round(state.health));setEnergy(Math.round(state.energy));setScore(state.score);}
     };animate();
     return()=>{disposed=true;cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);window.removeEventListener('blur',clear);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});renderer.domElement.remove();};
-  },[started]);
+  },[started,runId]);
 
   const press=(name:'fire'|'dash'|'shield',value:boolean)=>{actions.current[name]=value;};
   return <div className="access-game-root fixed inset-0 z-[100] overflow-hidden bg-[#050914] text-white select-none" style={{touchAction:'none',userSelect:'none',WebkitUserSelect:'none'}}>
