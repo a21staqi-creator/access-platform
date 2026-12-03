@@ -8,7 +8,7 @@ export interface GameQualityProfile {
   tier: QualityTier;
   pixelRatioCap: number;
   shadows: boolean;
-  shadowMapSize: 512 | 1024 | 2048;
+  shadowMapSize: 512 | 1024 | 1536 | 2048;
   antialias: boolean;
   postProcessing: boolean;
   viewDistance: number;
