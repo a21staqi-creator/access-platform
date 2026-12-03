@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { ArrowUpRight, Compass, ScanLine, Shield, Signal, Sparkles } from 'lucide-react';
 import { EXPLORATION_EQUIPMENT, type ExplorationEquipmentId } from './EquipmentCatalog';
+import { OPERATOR_LIST, type OperatorId } from '../character/CharacterCatalog';
 
 interface Props {
   onStart: (mode: 'story' | 'open') => void;
   onExit: () => void;
   onSelectEquipment: (id: ExplorationEquipmentId) => void;
+  onSelectOperator: (id: OperatorId) => void;
 }
 
-export function ZeroSignalLobby({ onStart, onExit, onSelectEquipment }: Props) {
-  const [selected, setSelected] = useState<ExplorationEquipmentId>('spectral-scanner');
+export function ZeroSignalLobby({ onStart, onExit, onSelectEquipment, onSelectOperator }: Props) {
+  const [selected, setSelected] = useState<ExplorationEquipmentId>('scanner');
+  const [selectedOperator, setSelectedOperator] = useState<OperatorId>('ranger');
   const equipment = EXPLORATION_EQUIPMENT.find((item) => item.id === selected)!;
 
   return (
@@ -46,6 +49,26 @@ export function ZeroSignalLobby({ onStart, onExit, onSelectEquipment }: Props) {
           </div>
 
           <aside className="border border-white/10 bg-[#111719]/90 p-5 shadow-[0_30px_100px_rgba(0,0,0,.4)] sm:p-7">
+            <div className="mb-5 border-b border-white/10 pb-5">
+              <div className="mb-3 flex items-center justify-between">
+                <div><p className="font-mono text-[10px] tracking-[.25em] text-[#c6f432]">OPERATOR SELECT</p><h2 className="mt-1 text-xl font-black">انتخاب شخصیت</h2></div>
+                <span className="font-mono text-[9px] text-white/30">01 — 03</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {OPERATOR_LIST.map((operator) => {
+                  const active = selectedOperator === operator.id;
+                  return <button key={operator.id} onClick={() => { setSelectedOperator(operator.id); onSelectOperator(operator.id); }} className={`min-w-0 border p-2 text-left transition ${active ? 'border-[#c6f432]/60 bg-[#c6f432]/10' : 'border-white/10 bg-white/[.02] hover:bg-white/[.05]'}`}>
+                    <span className="mb-2 block h-8 w-full border border-white/10" style={{background:`linear-gradient(135deg, #${operator.colors.body.toString(16).padStart(6,'0')}, #${operator.colors.trim.toString(16).padStart(6,'0')})`}}>
+                      <span className="ml-1 mt-1 block h-1 w-5" style={{background:`#${operator.colors.accent.toString(16).padStart(6,'0')}`}}/>
+                    </span>
+                    <span className="block truncate font-mono text-[9px] tracking-wider text-white/45">{operator.callsign}</span>
+                    <span className="mt-1 block truncate text-[11px] font-black">{operator.name}</span>
+                    <span className="mt-1 block h-1 w-full rounded-full bg-white/10"><span className="block h-1 rounded-full" style={{width:active?'100%':'0%',background:'#c6f432'}}/></span>
+                  </button>;
+                })}
+              </div>
+              <p className="mt-3 text-[11px] leading-5 text-white/45">{OPERATOR_LIST.find((item) => item.id === selectedOperator)?.description}</p>
+            </div>
             <div className="flex items-center justify-between border-b border-white/10 pb-4"><div><p className="font-mono text-[10px] tracking-[.25em] text-[#c6f432]">FIELD CONFIGURATION</p><h2 className="mt-1 text-xl font-black">تجهیزات اکتشاف</h2></div><ScanLine className="text-[#c6f432]" size={22}/></div>
             <div className="mt-5 grid gap-2">
               {EXPLORATION_EQUIPMENT.map((item) => {
