@@ -60,12 +60,12 @@ export function createDistrict(spec: DistrictSpec): THREE.Group {
 
   const streetWidth = spec.id === 'old-quarter' ? 7 : 10;
   for (let side of [-1, 1]) {
-    for (let index = 0; index < 9; index++) {
+    for (let index = 0; index < 7; index++) {
       const width = 5 + random() * 5;
       const depth = 5 + random() * 6;
       const height = 3.2 + random() * 4.8;
       const x = side * (streetWidth / 2 + 3 + random() * 5);
-      const z = -spec.size.y / 2 + index * (spec.size.y / 9) + (random() - 0.5) * 2;
+      const z = -spec.size.y / 2 + index * (spec.size.y / 7) + (random() - 0.5) * 2;
       const building = new THREE.Group();
       building.position.set(x, 0, z);
       building.rotation.y = (random() - 0.5) * 0.08;
@@ -121,7 +121,7 @@ export function createDistrict(spec: DistrictSpec): THREE.Group {
         window.name = 'dark-window-opening';
       }
 
-      for (let rubbleIndex = 0; rubbleIndex < 3; rubbleIndex++) {
+      for (let rubbleIndex = 0; rubbleIndex < 2; rubbleIndex++) {
         const size = 0.25 + random() * 0.9;
         const debris = addBox(
           group, new THREE.BoxGeometry(size * 1.4, size * 0.35, size),
