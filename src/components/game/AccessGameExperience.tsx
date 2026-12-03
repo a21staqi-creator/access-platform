@@ -126,7 +126,8 @@ export function AccessGameExperience() {
     },undefined,(error)=>{console.warn('Rigged character could not be loaded; keeping local fallback character.',error);});
     const enemyGroup=new THREE.Group();scene.add(enemyGroup);
     const shotsGroup=new THREE.Group();scene.add(shotsGroup);
-    const clock=new THREE.Clock();let raf=0,disposed=false,lastUi=0;
+    let disposed=false;
+    const clock=new THREE.Clock();let raf=0,lastUi=0;
     const spawnEnemy=()=>{const e=createDrone();const forward=agent.position.z-THREE.MathUtils.randFloat(24,42);e.position.set((Math.random()-.5)*(gameMode==='open'?42:22),1.5,forward);enemyGroup.add(e);state.enemies.push({group:e,hp:3,cooldown:1.4});};
     const fire=()=>{if(state.energy<4||state.ended)return;state.energy-=4;const m=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:0xffd18a}));const dir=new THREE.Vector3();camera.getWorldDirection(dir);m.position.copy(camera.position).addScaledVector(dir,.85);shotsGroup.add(m);state.shots.push({mesh:m,velocity:dir.multiplyScalar(48),life:1.6});viewModel.position.z=.035;};
     const onDown=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','j','k','shift'].includes(k)){e.preventDefault();keys.current.add(k);}if(k==='r'){state.energy=100;}if(k==='1')setSelectedGadget('scanner');if(k==='2')setSelectedGadget('beacon');if(k==='3')setSelectedGadget('shield');};
