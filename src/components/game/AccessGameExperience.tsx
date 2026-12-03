@@ -126,19 +126,19 @@ export function AccessGameExperience() {
       if(actions.current.fire||keys.current.has('j')){if(t-state.spawn>.18){fire();state.spawn=t;}}
       if(actions.current.dash||keys.current.has('shift'))state.energy=Math.max(0,state.energy-18*dt);else state.energy=Math.min(100,state.energy+7*dt);
       if(actions.current.shield||keys.current.has('k'))state.energy=Math.max(0,state.energy-12*dt);
-      if(state.enemies.length<Math.min(3+state.wave,8)&&Math.random()<dt*.55)spawnEnemy();
+      if(gameMode!=='open'&&state.enemies.length<Math.min(3+state.wave,8)&&Math.random()<dt*.55)spawnEnemy();
       for(let i=state.enemies.length-1;i>=0;i--){const enemy=state.enemies[i],g=enemy.group;g.position.y=1.4+Math.sin(t*2+i)*.18;g.position.z+=dt*(2.3+state.wave*.25);g.position.x+=Math.sin(t*1.7+i)*dt*1.1;g.lookAt(agent.position.x,1.4,agent.position.z);enemy.cooldown-=dt;
         if(g.position.distanceTo(agent.position)<2.1&&enemy.cooldown<=0){if(!(actions.current.shield||keys.current.has('k'))){state.health=Math.max(0,state.health-9);}enemy.cooldown=1.1;}
         if(g.position.z>agent.position.z+2){enemyGroup.remove(g);state.enemies.splice(i,1);state.health=Math.max(0,state.health-5);}
       }
       for(let i=state.shots.length-1;i>=0;i--){const s=state.shots[i];s.mesh.position.addScaledVector(s.velocity,dt);s.life-=dt;let hit=false;for(let j=state.enemies.length-1;j>=0;j--){const en=state.enemies[j];if(s.mesh.position.distanceTo(en.group.position)<1.15){en.hp--;hit=true;if(en.hp<=0){enemyGroup.remove(en.group);state.enemies.splice(j,1);state.score+=100;}break;}}if(hit||s.life<=0){shotsGroup.remove(s.mesh);s.mesh.geometry.dispose();(s.mesh.material as THREE.Material).dispose();state.shots.splice(i,1);}}
-      if(state.score>=state.wave*600){state.wave++;setWave(state.wave);setMission(state.wave===2?'به دروازه مرکزی برس':state.wave===3?'هسته نگهبان را از کار بینداز':'مسیر خروج را باز کن');}
+      if(gameMode!=='open'&&state.score>=state.wave*600){state.wave++;setWave(state.wave);setMission(state.wave===2?'به دروازه مرکزی برس':state.wave===3?'هسته نگهبان را از کار بینداز':'مسیر خروج را باز کن');}
       if(state.health<=0){state.ended=true;setGameOver(true);}
       camera.position.lerp(new THREE.Vector3(agent.position.x*.35,5.1,agent.position.z+10.5),.055);camera.lookAt(agent.position.x,1.4,agent.position.z-7.5);renderer.render(scene,camera);
       if(t-lastUi>.15){lastUi=t;setHealth(Math.round(state.health));setEnergy(Math.round(state.energy));setScore(state.score);}
     };animate();
     return()=>{disposed=true;cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);window.removeEventListener('blur',clear);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});renderer.domElement.remove();};
-  },[started,runId]);
+  },[started,runId,gameMode]);
 
   const press=(name:'fire'|'dash'|'shield',value:boolean)=>{actions.current[name]=value;};
   if(!landscape) return <div className="fixed inset-0 z-[9999] grid place-items-center overflow-hidden bg-[#04070d] px-6 text-center text-white"><div className="absolute inset-0 opacity-30" style={{backgroundImage:'linear-gradient(rgba(38,220,226,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(38,220,226,.13) 1px,transparent 1px)',backgroundSize:'38px 38px'}}/><div className="relative z-10 max-w-md"><div className="mx-auto mb-7 grid h-24 w-24 place-items-center rounded-[2rem] border border-cyan-300/40 bg-cyan-300/10 text-5xl text-cyan-200 shadow-[0_0_70px_rgba(34,211,238,.18)]">↻</div><p className="font-mono text-xs tracking-[.38em] text-cyan-300">ACCESS / ZERO SIGNAL</p><h1 className="mt-4 text-3xl font-black">صفحه را بچرخان</h1><p className="mt-3 text-sm leading-7 text-slate-400">برای ورود به جهان بازی، گوشی را افقی کن. تا چرخاندن صفحه، محیط بازی بارگذاری نمی‌شود.</p><div className="mt-7 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/[.06] px-5 py-3 text-xs text-slate-300">گوشی را به حالت افقی ↔</div></div></div>;
