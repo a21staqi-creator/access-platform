@@ -225,7 +225,7 @@ export default function App() {
             <Routes>
               {/* Public Website Routes */}
               <Route path="/" element={<PublicLayout><HomePage /></PublicLayout>} />
-              <Route path="/universe" element={<PublicLayout><UniversePage /></PublicLayout>} />
+              <Route path="/universe" element={<UniversePage />} />
               <Route path="/about" element={<PublicLayout><AboutPage /></PublicLayout>} />
               <Route path="/services" element={<PublicLayout><ServicesPage /></PublicLayout>} />
               <Route path="/services/:slug" element={<PublicLayout><ServiceDetailPage /></PublicLayout>} />
