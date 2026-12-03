@@ -66,7 +66,6 @@ export function AccessGameExperience() {
   const [mission,setMission]=useState('هسته سیگنال را بازیابی کن');
   const [gameOver,setGameOver]=useState(false);
   const [orientationHint,setOrientationHint]=useState(false);
-  const [muted,setMuted]=useState(true);
 
   const begin = useCallback(async () => {
     try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.(); } catch {}
