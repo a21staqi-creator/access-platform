@@ -5,6 +5,7 @@ import { ArrowLeft, Crosshair, Heart, Shield, Zap, RotateCcw, Maximize2 } from '
 import { ZeroSignalLobby } from './ui/ZeroSignalLobby';
 import { chooseInitialQuality, QUALITY_PROFILES, applyQuality } from './core/qualityProfiles';
 import { CharacterAnimator } from './character/CharacterAnimator';
+import { createDistrict } from './world/BaghestanDistrict';
 
 type Enemy = { group: THREE.Group; hp: number; cooldown: number };
 type Shot = { mesh: THREE.Mesh; velocity: THREE.Vector3; life: number };
@@ -108,24 +109,33 @@ export function AccessGameExperience() {
     for(let i=0;i<18;i++){const z=5-i*16,side=i%2?1:-1,pole=new THREE.Group();pole.position.set(side*9,0,z);scene.add(pole);box(.12,4.2,.12,0,2.1,0,rust,pole);box(1.1,.08,.08,-side*.4,4,0,rust,pole);const light=new THREE.PointLight(0xffc98a,1.8,13);light.position.set(-side*.8,3.9,0);pole.add(light);}
     for(let i=0;i<8;i++){const z=10-i*35,side=i%2?1:-1,car=new THREE.Group();car.position.set(side*5.2,0,z);scene.add(car);box(2.1,.65,4.1,0,.65,0,shadow,car);box(1.65,.72,2.05,0,1.25,-.1,glass,car);for(const sx of [-.85,.85])for(const sz of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,14),shadow);wheel.rotation.z=Math.PI/2;wheel.position.set(sx,.35,sz);car.add(wheel);}}
     const orchard=new THREE.Group();orchard.position.set(31,0,-85);scene.add(orchard);for(let i=0;i<30;i++){const x=i%6*3.1,z=Math.floor(i/6)*5.5,trunk=new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,1.8,7),rust);trunk.position.set(x,.9,z);orchard.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),makeMaterial(0x596044,.02,.98));crown.position.set(x,2.05,z);crown.scale.set(1.1,.85,1);orchard.add(crown);}
+    const districtSpecs=[
+      {id:'old-quarter' as const,title:'بافت قدیمی',origin:new THREE.Vector3(-39,0,-35),size:new THREE.Vector2(58,62),seed:1207},
+      {id:'residential' as const,title:'محله مسکونی',origin:new THREE.Vector3(39,0,-105),size:new THREE.Vector2(58,62),seed:2811},
+      {id:'market-lane' as const,title:'گذر بازار',origin:new THREE.Vector3(-39,0,-175),size:new THREE.Vector2(58,62),seed:3917},
+      {id:'orchard-edge' as const,title:'حاشیه باغ‌ها',origin:new THREE.Vector3(39,0,-245),size:new THREE.Vector2(58,62),seed:4921},
+    ];
+    for(const spec of districtSpecs){const district=createDistrict(spec);scene.add(district);}
     const gate=new THREE.Group();gate.position.set(0,0,-245);const gm=makeMaterial(0x26374a,.95,.18);for(const [x,y,z,sx,sy,sz] of [[-13,8,0,1,16,1],[13,8,0,1,16,1],[0,16,0,27,1,1]] as number[][]){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),gm);m.position.set(x,y,z);gate.add(m);}scene.add(gate);
     let agent=createAgent();agent.position.set(0,0,4);state.agent=agent;scene.add(agent);
-    let characterMixer:THREE.AnimationMixer|null=null;
-    let idleAction:THREE.AnimationAction|null=null;
-    let walkAction:THREE.AnimationAction|null=null;
-    let activeLocomotion:THREE.AnimationAction|null=null;
-    const switchLocomotion=(next:THREE.AnimationAction|null)=>{if(!next||next===activeLocomotion)return;next.reset().fadeIn(.22).play();activeLocomotion?.fadeOut(.22);activeLocomotion=next;};
+    let characterAnimator:CharacterAnimator|null=null;
     const characterLoader=new GLTFLoader();characterLoader.setCrossOrigin('anonymous');
     characterLoader.load('https://tevy.dev/models/casual-walker/v1/lod1.glb',(gltf)=>{
       if(disposed){gltf.scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.dispose());}});return;}
       const model=gltf.scene;model.position.copy(agent.position);model.rotation.y=Math.PI;model.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
       scene.add(model);agent.visible=false;agent=model;state.agent=model;
-      characterMixer=new THREE.AnimationMixer(model);
+      const mixer=new THREE.AnimationMixer(model);
       const findClip=(patterns:RegExp[])=>gltf.animations.find(c=>patterns.some(p=>p.test(c.name)));
       const idleClip=findClip([/^idle$/i,/idle/i])??gltf.animations[0];
       const walkClip=findClip([/^walk$/i,/walk/i,/locomotion/i]);
-      if(idleClip){idleAction=characterMixer.clipAction(idleClip);idleAction.setLoop(THREE.LoopRepeat,Infinity);idleAction.play();activeLocomotion=idleAction;}
-      if(walkClip){walkAction=characterMixer.clipAction(walkClip);walkAction.setLoop(THREE.LoopRepeat,Infinity);}
+      const runClip=findClip([/^run$/i,/sprint/i,/jog/i]);
+      const turnClip=findClip([/turn.?in.?place/i,/turn/i]);
+      const actions:Partial<Record<'idle'|'walk'|'run'|'turn',THREE.AnimationAction>>={};
+      if(idleClip)actions.idle=mixer.clipAction(idleClip);
+      if(walkClip)actions.walk=mixer.clipAction(walkClip);
+      if(runClip)actions.run=mixer.clipAction(runClip);
+      if(turnClip)actions.turn=mixer.clipAction(turnClip);
+      characterAnimator=new CharacterAnimator(mixer,actions);
     },undefined,(error)=>{console.warn('Rigged character could not be loaded; keeping local fallback character.',error);});
     const enemyGroup=new THREE.Group();scene.add(enemyGroup);
     const shotsGroup=new THREE.Group();scene.add(shotsGroup);
@@ -147,7 +157,7 @@ export function AccessGameExperience() {
       const dash=actions.current.dash||keys.current.has('shift');const speed=dash?13.5:6.2;if(moving.lengthSq()){moving.normalize();const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));moving.copy(forward.multiplyScalar(-moving.z).add(right.multiplyScalar(moving.x))).multiplyScalar(speed*dt);}
       const roam=gameMode==='open';agent.position.x=THREE.MathUtils.clamp(agent.position.x+moving.x,roam?-72:-12,roam?72:12);agent.position.z=THREE.MathUtils.clamp(agent.position.z+moving.z,roam?-265:-238,roam?28:14);
       if(moving.lengthSq())agent.rotation.y=THREE.MathUtils.lerp(agent.rotation.y,Math.atan2(moving.x,-moving.z),.14);
-      const walking=moving.lengthSq()>0;if(characterMixer){switchLocomotion(walking?(walkAction??idleAction):idleAction);if(walkAction)walkAction.timeScale=dash?1.38:1;characterMixer.update(dt);agent.position.y=0;}else{agent.position.y=Math.abs(Math.sin(t*(dash?13:8)))*(walking?.035:0);const motion=agent.userData.motion as {leftArm:THREE.Group;rightArm:THREE.Group;leftLeg:THREE.Group;rightLeg:THREE.Group;torso:THREE.Group}|undefined;const gait=walking?Math.sin(t*(dash?13:8)):0;if(motion){motion.leftLeg.rotation.x=gait*.58;motion.rightLeg.rotation.x=-gait*.58;motion.leftArm.rotation.x=-gait*.42;motion.rightArm.rotation.x=gait*.42;motion.torso.rotation.x=dash?-.06:0;motion.torso.rotation.z=walking?Math.sin(t*(dash?13:8))*.018:0;}}
+      const walking=moving.lengthSq()>0;if(characterAnimator){characterAnimator.transition(walking?(dash?'run':'walk'):'idle');characterAnimator.update(dt,dash?1.32:1);agent.position.y=0;}else{agent.position.y=Math.abs(Math.sin(t*(dash?13:8)))*(walking?.035:0);const motion=agent.userData.motion as {leftArm:THREE.Group;rightArm:THREE.Group;leftLeg:THREE.Group;rightLeg:THREE.Group;torso:THREE.Group}|undefined;const gait=walking?Math.sin(t*(dash?13:8)):0;if(motion){motion.leftLeg.rotation.x=gait*.58;motion.rightLeg.rotation.x=-gait*.58;motion.leftArm.rotation.x=-gait*.42;motion.rightArm.rotation.x=gait*.42;motion.torso.rotation.x=dash?-.06:0;motion.torso.rotation.z=walking?Math.sin(t*(dash?13:8))*.018:0;}}
       if(actions.current.fire||keys.current.has('j')){if(t-state.spawn>.18){fire();state.spawn=t;}}
       if(actions.current.dash||keys.current.has('shift'))state.energy=Math.max(0,state.energy-18*dt);else state.energy=Math.min(100,state.energy+7*dt);
       if(actions.current.shield||keys.current.has('k'))state.energy=Math.max(0,state.energy-12*dt);
