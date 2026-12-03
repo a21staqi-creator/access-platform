@@ -312,9 +312,9 @@ export function AccessWorldSection() {
   useEffect(() => {
     const host = mountRef.current;
     if (!host) return;
+    const compactDevice = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
     let renderer: THREE.WebGLRenderer;
     try {
-      const compactDevice = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
       renderer = new THREE.WebGLRenderer({ antialias: !compactDevice, alpha: false, powerPreference: compactDevice ? 'low-power' : 'high-performance' });
     } catch {
       setWorldReady(false);
@@ -377,7 +377,7 @@ export function AccessWorldSection() {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactDevice ? 1.15 : 1.5));
     };
     const observer = new ResizeObserver(resize);
     observer.observe(host);
