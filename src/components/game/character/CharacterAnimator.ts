@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import type { LocomotionState } from '../core/gameTypes';
 
-/**
- * Animation state adapter for a licensed, locally hosted humanoid GLB.
- * It never assumes clip names: callers provide the discovered clip map.
- */
+/** Cross-fades a discovered animation set without restarting fallback clips every frame. */
 export class CharacterAnimator {
-  private state: LocomotionState = 'idle';
-  private readonly fadeSeconds = 0.2;
+  private requestedState: LocomotionState = 'idle';
+  private activeState: LocomotionState | null = null;
+  private activeAction: THREE.AnimationAction | null = null;
+  private readonly fadeSeconds = 0.22;
 
   constructor(
     private readonly mixer: THREE.AnimationMixer,
@@ -21,25 +20,34 @@ export class CharacterAnimator {
   }
 
   transition(next: LocomotionState): void {
-    if (next === this.state && this.actions[next]?.isRunning()) return;
-    const target = this.actions[next] ?? this.actions.idle;
-    if (!target) return;
-    const previous = this.actions[this.state];
+    this.requestedState = next;
+    const targetState = this.actions[next] ? next : (this.actions.idle ? 'idle' : this.firstAvailableState());
+    if (!targetState) return;
+    const target = this.actions[targetState];
+    if (!target || target === this.activeAction) return;
+
     target.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(this.fadeSeconds).play();
-    previous?.fadeOut(this.fadeSeconds);
-    this.state = next;
+    this.activeAction?.fadeOut(this.fadeSeconds);
+    this.activeAction = target;
+    this.activeState = targetState;
   }
 
   update(deltaSeconds: number, speedRatio = 1): void {
-    const locomotion = this.actions[this.state];
-    if (locomotion) locomotion.setEffectiveTimeScale(THREE.MathUtils.clamp(speedRatio, 0.65, 1.55));
-    this.mixer.update(Math.min(deltaSeconds, 0.05));
+    if (this.activeAction) {
+      const ratio = this.requestedState === 'run' ? speedRatio : 1;
+      this.activeAction.setEffectiveTimeScale(THREE.MathUtils.clamp(ratio, 0.65, 1.55));
+    }
+    this.mixer.update(Math.min(Math.max(deltaSeconds, 0), 0.05));
+  }
+
+  private firstAvailableState(): LocomotionState | null {
+    return (['walk', 'run', 'turn', 'idle'] as const).find((state) => Boolean(this.actions[state])) ?? null;
   }
 
   dispose(): void {
     this.mixer.stopAllAction();
-    this.mixer.getRoot().traverse((object) => {
-      if (object instanceof THREE.SkinnedMesh) object.skeleton.dispose();
-    });
+    this.mixer.uncacheRoot(this.mixer.getRoot());
+    this.activeAction = null;
+    this.activeState = null;
   }
 }
