@@ -8,8 +8,8 @@ type PortalData = { id: PortalId; code: string; title: string; description: stri
 
 const PORTALS: PortalData[] = [
   { id: 'web', code: '01 / WEB', title: 'وب‌سایت و پلتفرم', description: 'دروازه ساخت تجربه‌های دیجیتال؛ از وب‌سایت تا پلتفرم‌های اختصاصی.', color: 0xc6f432, x: -8, z: -8, route: '/services/enterprise-web-platforms' },
-  { id: 'bots', code: '02 / INTELLIGENCE', title: 'ربات و ابزار هوشمند', description: 'ابزارهای هوشمند برای ساده‌کردن کارهای تکراری و ساخت تجربه‌های تازه.', color: 0xd7e2ee, x: 0, z: -13, route: '/services/ai-data-automation' },
-  { id: 'flow', code: '03 / AUTOMATION', title: 'اتوماسیون کسب‌وکار', description: 'اتصال سرویس‌ها و تبدیل فرایندهای پراکنده به جریان‌های یکپارچه.', color: 0x9dbd36, x: 8, z: -8, route: '/services/ai-data-automation' },
+  { id: 'bots', code: '02 / INTELLIGENCE', title: 'ربات و ابزار هوشمند', description: 'ابزارهای هوشمند برای ساده‌کردن کارهای تکراری و ساخت تجربه‌های تازه.', color: 0xd7e2ee, x: 0, z: -13, route: '/services/applied-ai-data-systems' },
+  { id: 'flow', code: '03 / AUTOMATION', title: 'اتوماسیون کسب‌وکار', description: 'اتصال سرویس‌ها و تبدیل فرایندهای پراکنده به جریان‌های یکپارچه.', color: 0x9dbd36, x: 8, z: -8, route: '/services/applied-ai-data-systems' },
 ];
 
 function material(color: number, metalness = 0.5, roughness = 0.35) {
