@@ -8,6 +8,7 @@ import { CharacterAnimator } from './character/CharacterAnimator';
 import { BaghestanWorld } from './world/BaghestanWorld';
 import { VirtualJoystick } from './controls/VirtualJoystick';
 import { ExplorationMinimap } from './ui/ExplorationMinimap';
+import { SignalDiscoverySystem } from './world/SignalDiscoverySystem';
 
 type Enemy = { group: THREE.Group; hp: number; cooldown: number };
 type Shot = { mesh: THREE.Mesh; velocity: THREE.Vector3; life: number };
@@ -42,7 +43,7 @@ export function AccessGameExperience() {
   const hostRef=useRef<HTMLDivElement>(null);
   const keys=useRef(new Set<string>());
   const moveInput=useRef({x:0,y:0});
-  const actions=useRef({fire:false,dash:false,shield:false});
+  const actions=useRef({fire:false,dash:false,shield:false,interact:false});
   const game=useRef<{agent?:THREE.Group;enemies:Enemy[];shots:Shot[];health:number;energy:number;score:number;wave:number;spawn:number;ended:boolean}>({enemies:[],shots:[],health:100,energy:100,score:0,wave:1,spawn:0,ended:false});
   const [started,setStarted]=useState(false);
   const [runId,setRunId]=useState(0);
@@ -50,6 +51,9 @@ export function AccessGameExperience() {
   const [energy,setEnergy]=useState(100);
   const [score,setScore]=useState(0);
   const [playerPosition,setPlayerPosition]=useState({x:0,z:0});
+  const [nearbySignal,setNearbySignal]=useState<{id:string;title:string;hint:string}|null>(null);
+  const [discoveredCount,setDiscoveredCount]=useState(0);
+  const [discoveryToast,setDiscoveryToast]=useState('');
   const [wave,setWave]=useState(1);
   const [mission,setMission]=useState('هسته سیگنال را بازیابی کن');
   const [gameOver,setGameOver]=useState(false);
@@ -75,7 +79,7 @@ export function AccessGameExperience() {
     try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.(); } catch {}
     try { const orientation = screen.orientation as ScreenOrientation & { lock?: (v:string)=>Promise<void> }; await orientation.lock?.('landscape'); } catch { setOrientationHint(!window.matchMedia('(orientation: landscape)').matches); }
     game.current={enemies:[],shots:[],health:100,energy:100,score:0,wave:1,spawn:0,ended:false};
-    setHealth(100);setEnergy(100);setScore(0);setWave(1);setGameOver(false);setRunId(v=>v+1);setMission('هسته سیگنال را بازیابی کن');setStarted(true);
+    setHealth(100);setEnergy(100);setScore(0);setWave(1);setDiscoveredCount(0);setNearbySignal(null);setDiscoveryToast('');setGameOver(false);setRunId(v=>v+1);setMission('هسته سیگنال را بازیابی کن');setStarted(true);
   },[]);
 
   useEffect(()=>{
@@ -122,6 +126,7 @@ export function AccessGameExperience() {
       {id:'orchard-edge' as const,title:'حاشیه باغ‌ها',origin:new THREE.Vector3(39,0,-245),size:new THREE.Vector2(58,62),seed:4921},
     ];
     const world=new BaghestanWorld(scene,districtSpecs);
+    const discoveries=new SignalDiscoverySystem(scene);
     const gate=new THREE.Group();gate.position.set(0,0,-245);const gm=makeMaterial(0x26374a,.95,.18);for(const [x,y,z,sx,sy,sz] of [[-13,8,0,1,16,1],[13,8,0,1,16,1],[0,16,0,27,1,1]] as number[][]){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),gm);m.position.set(x,y,z);gate.add(m);}scene.add(gate);
     let agent=createAgent();agent.position.set(0,0,4);state.agent=agent;scene.add(agent);world.update(agent.position);
     let characterAnimator:CharacterAnimator|null=null;
@@ -149,7 +154,7 @@ export function AccessGameExperience() {
     const clock=new THREE.Clock();let raf=0,lastUi=0;
     const spawnEnemy=()=>{const e=createDrone();const forward=agent.position.z-THREE.MathUtils.randFloat(24,42);e.position.set((Math.random()-.5)*(gameMode==='open'?42:22),1.5,forward);enemyGroup.add(e);state.enemies.push({group:e,hp:3,cooldown:1.4});};
     const fire=()=>{if(state.energy<4||state.ended)return;state.energy-=4;const m=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:0xffd18a}));const dir=new THREE.Vector3();camera.getWorldDirection(dir);m.position.copy(camera.position).addScaledVector(dir,.85);shotsGroup.add(m);state.shots.push({mesh:m,velocity:dir.multiplyScalar(48),life:1.6});viewModel.position.z=.035;};
-    const onDown=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','j','k','shift'].includes(k)){e.preventDefault();keys.current.add(k);}if(k==='r'){state.energy=100;}if(k==='1')setSelectedGadget('scanner');if(k==='2')setSelectedGadget('beacon');if(k==='3')setSelectedGadget('shield');};
+    const onDown=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','j','k','shift','e'].includes(k)){e.preventDefault();keys.current.add(k);}if(k==='r'){state.energy=100;}if(k==='1')setSelectedGadget('scanner');if(k==='2')setSelectedGadget('beacon');if(k==='3')setSelectedGadget('shield');};
     const lookDown=(e:PointerEvent)=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(e.clientX<host.clientWidth*.38)return;lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);};
     const lookMove=(e:PointerEvent)=>{if(lookPointer!==e.pointerId)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.0042;pitch=THREE.MathUtils.clamp(pitch-dy*.0032,-.18,.72);};
     const lookUp=(e:PointerEvent)=>{if(lookPointer===e.pointerId)lookPointer=null;};
@@ -163,7 +168,7 @@ export function AccessGameExperience() {
       const dash=actions.current.dash||keys.current.has('shift');const speed=dash?13.5:6.2;if(moving.lengthSq()){moving.normalize();const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));moving.copy(forward.multiplyScalar(-moving.z).add(right.multiplyScalar(moving.x))).multiplyScalar(speed*dt);}
       const roam=gameMode==='open';agent.position.x=THREE.MathUtils.clamp(agent.position.x+moving.x,roam?-72:-12,roam?72:12);agent.position.z=THREE.MathUtils.clamp(agent.position.z+moving.z,roam?-265:-238,roam?28:14);
       if(moving.lengthSq())agent.rotation.y=THREE.MathUtils.lerp(agent.rotation.y,Math.atan2(moving.x,-moving.z),.14);world.update(agent.position);
-      const walking=moving.lengthSq()>0;if(characterAnimator){characterAnimator.transition(walking?(dash?'run':'walk'):'idle');characterAnimator.update(dt,dash?1.32:1);agent.position.y=0;}else{agent.position.y=Math.abs(Math.sin(t*(dash?13:8)))*(walking?.035:0);const motion=agent.userData.motion as {leftArm:THREE.Group;rightArm:THREE.Group;leftLeg:THREE.Group;rightLeg:THREE.Group;torso:THREE.Group}|undefined;const gait=walking?Math.sin(t*(dash?13:8)):0;if(motion){motion.leftLeg.rotation.x=gait*.58;motion.rightLeg.rotation.x=-gait*.58;motion.leftArm.rotation.x=-gait*.42;motion.rightArm.rotation.x=gait*.42;motion.torso.rotation.x=dash?-.06:0;motion.torso.rotation.z=walking?Math.sin(t*(dash?13:8))*.018:0;}}
+      const nearby=discoveries.update(agent.position,t);if(nearby){setNearbySignal({id:nearby.id,title:nearby.title,hint:nearby.hint});}else{setNearbySignal(null);}if((keys.current.has('e')||actions.current.interact)&&nearby){const found=discoveries.activate(nearby.id);actions.current.interact=false;if(found){state.score+=250;setScore(state.score);setDiscoveredCount(discoveries.getDiscoveredCount());setDiscoveryToast(found.title+' · '+found.hint);setMission(discoveries.getDiscoveredCount()===discoveries.getTotalCount()?'تمام سیگنال‌ها بازیابی شدند':'سیگنال بعدی را در محله پیدا کن');}}const walking=moving.lengthSq()>0;if(characterAnimator){characterAnimator.transition(walking?(dash?'run':'walk'):'idle');characterAnimator.update(dt,dash?1.32:1);agent.position.y=0;}else{agent.position.y=Math.abs(Math.sin(t*(dash?13:8)))*(walking?.035:0);const motion=agent.userData.motion as {leftArm:THREE.Group;rightArm:THREE.Group;leftLeg:THREE.Group;rightLeg:THREE.Group;torso:THREE.Group}|undefined;const gait=walking?Math.sin(t*(dash?13:8)):0;if(motion){motion.leftLeg.rotation.x=gait*.58;motion.rightLeg.rotation.x=-gait*.58;motion.leftArm.rotation.x=-gait*.42;motion.rightArm.rotation.x=gait*.42;motion.torso.rotation.x=dash?-.06:0;motion.torso.rotation.z=walking?Math.sin(t*(dash?13:8))*.018:0;}}
       if(actions.current.fire||keys.current.has('j')){if(t-state.spawn>.18){fire();state.spawn=t;}}
       if(actions.current.dash||keys.current.has('shift'))state.energy=Math.max(0,state.energy-18*dt);else state.energy=Math.min(100,state.energy+7*dt);
       if(actions.current.shield||keys.current.has('k'))state.energy=Math.max(0,state.energy-12*dt);
@@ -178,7 +183,7 @@ export function AccessGameExperience() {
       const camDist=gameMode==='open'?7.2:6.1;const desired=new THREE.Vector3(agent.position.x+Math.sin(yaw)*camDist,agent.position.y+2.55+pitch*1.8,agent.position.z+Math.cos(yaw)*camDist);camera.position.lerp(desired,.13);camera.lookAt(agent.position.x,agent.position.y+1.35,agent.position.z-.2);renderer.render(scene,camera);
       if(t-lastUi>.15){lastUi=t;setHealth(Math.round(state.health));setEnergy(Math.round(state.energy));setScore(state.score);setPlayerPosition({x:agent.position.x,z:agent.position.z});}
     };animate();
-    return()=>{disposed=true;world.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);window.removeEventListener('blur',clear);renderer.domElement.removeEventListener('pointerdown',lookDown);renderer.domElement.removeEventListener('pointermove',lookMove);renderer.domElement.removeEventListener('pointerup',lookUp);renderer.domElement.removeEventListener('pointercancel',lookUp);camera.remove(viewModel);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});renderer.domElement.remove();};
+    return()=>{disposed=true;discoveries.dispose();world.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);window.removeEventListener('blur',clear);renderer.domElement.removeEventListener('pointerdown',lookDown);renderer.domElement.removeEventListener('pointermove',lookMove);renderer.domElement.removeEventListener('pointerup',lookUp);renderer.domElement.removeEventListener('pointercancel',lookUp);camera.remove(viewModel);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});renderer.domElement.remove();};
   },[started,runId,gameMode,selectedGadget,qualityTier]);
 
   const press=(name:'fire'|'dash'|'shield',value:boolean)=>{actions.current[name]=value;};
