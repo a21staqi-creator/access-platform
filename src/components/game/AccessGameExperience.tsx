@@ -5,7 +5,7 @@ import { ArrowLeft, Crosshair, Heart, Shield, Zap, RotateCcw, Maximize2 } from '
 import { ZeroSignalLobby } from './ui/ZeroSignalLobby';
 import { chooseInitialQuality, QUALITY_PROFILES, applyQuality } from './core/qualityProfiles';
 import { CharacterAnimator } from './character/CharacterAnimator';
-import { createDistrict } from './world/BaghestanDistrict';
+import { BaghestanWorld } from './world/BaghestanWorld';
 import { VirtualJoystick } from './controls/VirtualJoystick';
 import { ExplorationMinimap } from './ui/ExplorationMinimap';
 
@@ -121,9 +121,9 @@ export function AccessGameExperience() {
       {id:'market-lane' as const,title:'گذر بازار',origin:new THREE.Vector3(-39,0,-175),size:new THREE.Vector2(58,62),seed:3917},
       {id:'orchard-edge' as const,title:'حاشیه باغ‌ها',origin:new THREE.Vector3(39,0,-245),size:new THREE.Vector2(58,62),seed:4921},
     ];
-    for(const spec of districtSpecs){const district=createDistrict(spec);scene.add(district);}
+    const world=new BaghestanWorld(scene,districtSpecs);
     const gate=new THREE.Group();gate.position.set(0,0,-245);const gm=makeMaterial(0x26374a,.95,.18);for(const [x,y,z,sx,sy,sz] of [[-13,8,0,1,16,1],[13,8,0,1,16,1],[0,16,0,27,1,1]] as number[][]){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),gm);m.position.set(x,y,z);gate.add(m);}scene.add(gate);
-    let agent=createAgent();agent.position.set(0,0,4);state.agent=agent;scene.add(agent);
+    let agent=createAgent();agent.position.set(0,0,4);state.agent=agent;scene.add(agent);world.update(agent.position);
     let characterAnimator:CharacterAnimator|null=null;
     const characterLoader=new GLTFLoader();characterLoader.setCrossOrigin('anonymous');
     characterLoader.load('https://tevy.dev/models/casual-walker/v1/lod1.glb',(gltf)=>{
@@ -162,7 +162,7 @@ export function AccessGameExperience() {
       const moving=new THREE.Vector3();if(keys.current.has('w')||keys.current.has('arrowup'))moving.z-=1;if(keys.current.has('s')||keys.current.has('arrowdown'))moving.z+=1;if(keys.current.has('a')||keys.current.has('arrowleft'))moving.x-=1;if(keys.current.has('d')||keys.current.has('arrowright'))moving.x+=1;moving.x+=moveInput.current.x;moving.z+=moveInput.current.y;
       const dash=actions.current.dash||keys.current.has('shift');const speed=dash?13.5:6.2;if(moving.lengthSq()){moving.normalize();const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));moving.copy(forward.multiplyScalar(-moving.z).add(right.multiplyScalar(moving.x))).multiplyScalar(speed*dt);}
       const roam=gameMode==='open';agent.position.x=THREE.MathUtils.clamp(agent.position.x+moving.x,roam?-72:-12,roam?72:12);agent.position.z=THREE.MathUtils.clamp(agent.position.z+moving.z,roam?-265:-238,roam?28:14);
-      if(moving.lengthSq())agent.rotation.y=THREE.MathUtils.lerp(agent.rotation.y,Math.atan2(moving.x,-moving.z),.14);
+      if(moving.lengthSq())agent.rotation.y=THREE.MathUtils.lerp(agent.rotation.y,Math.atan2(moving.x,-moving.z),.14);world.update(agent.position);
       const walking=moving.lengthSq()>0;if(characterAnimator){characterAnimator.transition(walking?(dash?'run':'walk'):'idle');characterAnimator.update(dt,dash?1.32:1);agent.position.y=0;}else{agent.position.y=Math.abs(Math.sin(t*(dash?13:8)))*(walking?.035:0);const motion=agent.userData.motion as {leftArm:THREE.Group;rightArm:THREE.Group;leftLeg:THREE.Group;rightLeg:THREE.Group;torso:THREE.Group}|undefined;const gait=walking?Math.sin(t*(dash?13:8)):0;if(motion){motion.leftLeg.rotation.x=gait*.58;motion.rightLeg.rotation.x=-gait*.58;motion.leftArm.rotation.x=-gait*.42;motion.rightArm.rotation.x=gait*.42;motion.torso.rotation.x=dash?-.06:0;motion.torso.rotation.z=walking?Math.sin(t*(dash?13:8))*.018:0;}}
       if(actions.current.fire||keys.current.has('j')){if(t-state.spawn>.18){fire();state.spawn=t;}}
       if(actions.current.dash||keys.current.has('shift'))state.energy=Math.max(0,state.energy-18*dt);else state.energy=Math.min(100,state.energy+7*dt);
@@ -178,7 +178,7 @@ export function AccessGameExperience() {
       const camDist=gameMode==='open'?7.2:6.1;const desired=new THREE.Vector3(agent.position.x+Math.sin(yaw)*camDist,agent.position.y+2.55+pitch*1.8,agent.position.z+Math.cos(yaw)*camDist);camera.position.lerp(desired,.13);camera.lookAt(agent.position.x,agent.position.y+1.35,agent.position.z-.2);renderer.render(scene,camera);
       if(t-lastUi>.15){lastUi=t;setHealth(Math.round(state.health));setEnergy(Math.round(state.energy));setScore(state.score);setPlayerPosition({x:agent.position.x,z:agent.position.z});}
     };animate();
-    return()=>{disposed=true;cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);window.removeEventListener('blur',clear);renderer.domElement.removeEventListener('pointerdown',lookDown);renderer.domElement.removeEventListener('pointermove',lookMove);renderer.domElement.removeEventListener('pointerup',lookUp);renderer.domElement.removeEventListener('pointercancel',lookUp);camera.remove(viewModel);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});renderer.domElement.remove();};
+    return()=>{disposed=true;world.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);window.removeEventListener('blur',clear);renderer.domElement.removeEventListener('pointerdown',lookDown);renderer.domElement.removeEventListener('pointermove',lookMove);renderer.domElement.removeEventListener('pointerup',lookUp);renderer.domElement.removeEventListener('pointercancel',lookUp);camera.remove(viewModel);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});renderer.domElement.remove();};
   },[started,runId,gameMode,selectedGadget,qualityTier]);
 
   const press=(name:'fire'|'dash'|'shield',value:boolean)=>{actions.current[name]=value;};
