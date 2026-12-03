@@ -25,60 +25,64 @@ function box(parent: THREE.Group, size: [number, number, number], position: [num
 
 function createExplorer() {
   const root = new THREE.Group();
-  const cloth = material(0x263b3b, 0.18, 0.82);
-  const leather = material(0x493326, 0.22, 0.72);
-  const dark = material(0x171d20, 0.42, 0.55);
-  const bronze = material(0x9b7041, 0.72, 0.34);
-  const teal = material(0x168b83, 0.48, 0.42);
-  const skin = material(0xb77b5d, 0.05, 0.78);
-  const hair = new THREE.MeshStandardMaterial({ color: 0x8c3d2c, roughness: 0.9 });
-  const hairLight = new THREE.MeshStandardMaterial({ color: 0xb35a3d, roughness: 0.88 });
-  const make = (geo: THREE.BufferGeometry, mat: THREE.Material, parent = root, pos: [number,number,number] = [0,0,0]) => {
-    const mesh = new THREE.Mesh(geo, mat); mesh.position.set(...pos); parent.add(mesh); return mesh;
-  };
-  const torso = make(new THREE.CapsuleGeometry(0.43, 0.72, 5, 10), cloth, root, [0,1.58,0]);
-  torso.rotation.x = -0.08;
-  make(new THREE.BoxGeometry(0.78,0.42,0.22), leather, root, [0,1.72,0.23]);
-  make(new THREE.BoxGeometry(0.56,0.13,0.25), bronze, root, [0,1.43,0.22]);
-  make(new THREE.BoxGeometry(0.2,0.58,0.12), teal, root, [0.18,1.28,0.19]).rotation.z = -0.12;
-  make(new THREE.BoxGeometry(0.72,0.16,0.3), leather, root, [0,1.05,0]);
-  make(new THREE.BoxGeometry(0.23,0.12,0.32), bronze, root, [-0.23,1.05,0.03]);
-  make(new THREE.BoxGeometry(0.23,0.12,0.32), bronze, root, [0.23,1.05,0.03]);
-
-  const head = new THREE.Group(); head.position.set(0,2.38,0.02); root.add(head);
-  make(new THREE.SphereGeometry(0.28,18,14), skin, head, [0,0,0.02]);
-  make(new THREE.SphereGeometry(0.3,18,12,0,Math.PI*2,0,Math.PI*0.68), hair, head, [0,0.08,-0.035]);
-  make(new THREE.SphereGeometry(0.23,14,10), hairLight, head, [-0.2,0.02,0.02]);
-  for(let i=0;i<9;i++){
-    const strand=make(new THREE.CylinderGeometry(0.025,0.045,0.78+(i%3)*0.18,6),i%3===0?hairLight:hair,head,[-0.22+(i%4)*0.13,-0.34-(i%3)*0.08,-0.12-(i%2)*0.05]);
-    strand.rotation.z=-0.16+(i%4)*0.09; strand.rotation.x=-0.1;
-  }
-  const shoulderL=make(new THREE.SphereGeometry(0.23,12,10),leather,root,[-0.48,1.91,0]);
-  const shoulderR=make(new THREE.SphereGeometry(0.23,12,10),leather,root,[0.48,1.91,0]);
-  make(new THREE.BoxGeometry(0.3,0.22,0.34),bronze,root,[-0.48,1.92,0.08]);
-  make(new THREE.BoxGeometry(0.3,0.22,0.34),bronze,root,[0.48,1.92,0.08]);
-  const arms: THREE.Group[]=[];
+  const mat = (color:number, metalness=0.25, roughness=0.58) => new THREE.MeshStandardMaterial({color,metalness,roughness});
+  const suit=mat(0x11151d,0.42,0.48), armor=mat(0x303a49,0.72,0.32), silver=mat(0xb9c2ce,0.78,0.28);
+  const dark=mat(0x080c13,0.35,0.52), skin=mat(0xd2a18c,0.02,0.68), cyan=new THREE.MeshStandardMaterial({color:0x42f5ed,emissive:0x19bdb8,emissiveIntensity:2.4,metalness:0.25,roughness:0.2});
+  const hair=new THREE.MeshStandardMaterial({color:0xbfc4c9,metalness:0.12,roughness:0.72});
+  const make=(geo:THREE.BufferGeometry,m:THREE.Material,p:THREE.Group=root,pos:[number,number,number]=[0,0,0])=>{const o=new THREE.Mesh(geo,m);o.position.set(...pos);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;};
+  const torso=new THREE.Group();torso.position.set(0,1.55,0);root.add(torso);
+  make(new THREE.CapsuleGeometry(0.39,0.72,8,16),suit,torso,[0,0,0]);
+  make(new THREE.BoxGeometry(0.64,0.38,0.18),armor,torso,[0,0.08,0.31]);
+  make(new THREE.BoxGeometry(0.38,0.12,0.045),silver,torso,[0,0.11,0.414]);
+  make(new THREE.BoxGeometry(0.12,0.24,0.05),cyan,torso,[0,0.1,0.444]);
   for(const side of [-1,1]){
-    const arm=new THREE.Group(); arm.position.set(side*0.53,1.86,0); root.add(arm);
-    make(new THREE.CapsuleGeometry(0.12,0.46,4,8),cloth,arm,[0,-0.29,0]);
-    make(new THREE.SphereGeometry(0.14,10,8),leather,arm,[0,-0.57,0.02]);
-    make(new THREE.CapsuleGeometry(0.105,0.28,4,8),skin,arm,[0,-0.78,0.03]);
+    const p=make(new THREE.SphereGeometry(0.23,24,16),armor,torso,[side*0.43,0.25,0.02]);p.scale.set(1.05,0.72,1.15);
+    make(new THREE.BoxGeometry(0.18,0.46,0.18),silver,torso,[side*0.37,-0.23,0.12]).rotation.z=side*0.12;
+    make(new THREE.BoxGeometry(0.25,0.12,0.22),dark,torso,[side*0.23,-0.48,0.04]);
+  }
+  make(new THREE.CylinderGeometry(0.14,0.16,0.22,16),dark,root,[0,2.03,0]);
+  const head=new THREE.Group();head.position.set(0,2.38,0.02);root.add(head);
+  make(new THREE.SphereGeometry(0.285,32,24),skin,head,[0,0,0.02]);
+  const jaw=make(new THREE.SphereGeometry(0.235,24,18),skin,head,[0,-0.11,0.075]);jaw.scale.set(1,0.78,0.9);
+  // Fine silver hair cap and individually tapered locks frame the face.
+  const cap=make(new THREE.SphereGeometry(0.31,32,20,0,Math.PI*2,0,Math.PI*0.62),hair,head,[0,0.105,-0.025]);cap.scale.set(1.05,1.04,1.02);
+  for(let i=0;i<18;i++){
+    const side=(i%2===0?-1:1), x=side*(0.08+(i%6)*0.035);
+    const lock=make(new THREE.CatmullRomCurve3([new THREE.Vector3(x,0.28,-0.04),new THREE.Vector3(x+side*0.08,0.08,0.09),new THREE.Vector3(x+side*0.14,-0.2,0.1),new THREE.Vector3(x+side*0.18,-0.42,0.02)]).getPoints(18).length?new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(x,0.28,-0.04),new THREE.Vector3(x+side*0.08,0.08,0.09),new THREE.Vector3(x+side*0.14,-0.2,0.1),new THREE.Vector3(x+side*0.18,-0.42,0.02)]),24,0.035,7,false):new THREE.SphereGeometry(0.04),hair,head);
+    lock.rotation.z=side*0.03;
+  }
+  // Matte tactical half-mask with a single luminous cyan eye slit.
+  const mask=make(new THREE.SphereGeometry(0.29,32,18,0,Math.PI*2,0.22,0.72),dark,head,[0,0.045,0.17]);mask.scale.set(1.03,0.72,0.54);
+  make(new THREE.BoxGeometry(0.18,0.035,0.025),cyan,head,[0.105,0.075,0.326]);
+  make(new THREE.BoxGeometry(0.075,0.018,0.018),silver,head,[0.105,0.11,0.34]);
+  make(new THREE.SphereGeometry(0.012,10,8),dark,head,[-0.06,-0.19,0.27]);
+  const arms:THREE.Group[]=[];
+  for(const side of [-1,1]){
+    const arm=new THREE.Group();arm.position.set(side*0.52,1.82,0);root.add(arm);
+    const upper=make(new THREE.CapsuleGeometry(0.125,0.43,6,12),suit,arm,[0,-0.29,0]);
+    upper.rotation.z=side*-0.08;
+    make(new THREE.BoxGeometry(0.29,0.2,0.3),armor,arm,[0,-0.1,0.02]).rotation.z=side*0.12;
+    make(new THREE.CapsuleGeometry(0.105,0.31,6,12),silver,arm,[0,-0.68,0.03]);
+    make(new THREE.BoxGeometry(0.22,0.12,0.24),dark,arm,[0,-0.9,0.05]);
     arms.push(arm);
   }
-  const legs: THREE.Group[]=[];
+  const legs:THREE.Group[]=[];
   for(const side of [-1,1]){
-    const leg=new THREE.Group(); leg.position.set(side*0.23,1.0,0); root.add(leg);
-    make(new THREE.CapsuleGeometry(0.17,0.62,4,8),dark,leg,[0,-0.37,0]);
-    make(new THREE.BoxGeometry(0.36,0.23,0.42),leather,leg,[0,-0.7,0.08]);
-    make(new THREE.BoxGeometry(0.39,0.13,0.52),bronze,leg,[0,-0.39,0.1]);
+    const leg=new THREE.Group();leg.position.set(side*0.22,1.05,0);root.add(leg);
+    make(new THREE.CapsuleGeometry(0.16,0.58,6,12),suit,leg,[0,-0.34,0]);
+    make(new THREE.BoxGeometry(0.3,0.2,0.34),armor,leg,[0,-0.42,0.08]);
+    make(new THREE.BoxGeometry(0.34,0.28,0.52),dark,leg,[0,-0.72,0.12]);
+    make(new THREE.BoxGeometry(0.31,0.035,0.06),cyan,leg,[0,-0.69,0.39]);
     legs.push(leg);
   }
-  const mantle=make(new THREE.ConeGeometry(0.62,1.28,5,1,true),teal,root,[0,1.25,-0.28]);
-  mantle.rotation.x=-0.18; mantle.rotation.y=Math.PI/5;
-  make(new THREE.BoxGeometry(0.09,1.1,0.12),bronze,root,[-0.31,1.58,-0.02]).rotation.z=-0.18;
-  make(new THREE.BoxGeometry(0.09,1.1,0.12),bronze,root,[0.31,1.58,-0.02]).rotation.z=0.18;
-  root.userData.head=head; root.userData.arms=arms; root.userData.legs=legs;
-  root.scale.setScalar(1.05);
+  // Long split coat tails and a compact back-mounted data blade.
+  for(const side of [-1,1]){
+    const tail=make(new THREE.ConeGeometry(0.22,1.0,5),suit,root,[side*0.2,0.92,-0.25]);tail.rotation.z=side*0.12;tail.rotation.x=-0.08;
+  }
+  const blade=make(new THREE.BoxGeometry(0.12,1.55,0.16),silver,root,[-0.48,2.0,-0.28]);blade.rotation.z=-0.34;
+  make(new THREE.BoxGeometry(0.28,0.12,0.25),armor,root,[-0.22,1.35,-0.2]);
+  root.userData.head=head;root.userData.arms=arms;root.userData.legs=legs;
+  root.scale.setScalar(1.08);
   return root;
 }
 
@@ -101,42 +105,44 @@ function createTree(scene: THREE.Scene, x: number, z: number, scale: number, see
 }
 
 function createLandscape(scene: THREE.Scene) {
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180,48,48),new THREE.MeshStandardMaterial({color:0x263324,roughness:1}));
-  ground.rotation.x=-Math.PI/2; ground.position.y=-0.16; scene.add(ground);
-  const mountainMat=material(0x66665b,0.04,1);
-  for(let i=0;i<7;i++){
-    const mountain=new THREE.Mesh(new THREE.ConeGeometry(5.5+(i%3)*2,13+(i%4)*2,7),mountainMat);
-    mountain.position.set(-29+i*9,5.5,-47-(i%2)*5); mountain.rotation.y=i*0.4; scene.add(mountain);
-    const snow=new THREE.Mesh(new THREE.ConeGeometry(2.2,4.4,7),material(0xb8b8a9,0.02,0.98));
-    snow.position.set(mountain.position.x,12.4+(i%3),mountain.position.z); snow.scale.set(1,0.8,1); scene.add(snow);
+  // A vast, enclosed digital megacity: no organic vegetation or natural terrain.
+  const floorMat=material(0x080d16,0.92,0.3);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(240,240),floorMat);floor.rotation.x=-Math.PI/2;floor.position.y=-0.18;scene.add(floor);
+  const grid=new THREE.GridHelper(220,110,0x4d718e,0x172b40);grid.position.y=-0.16;
+  const gm=Array.isArray(grid.material)?grid.material:[grid.material];gm.forEach(m=>{m.transparent=true;m.opacity=0.2;});scene.add(grid);
+  const towerMat=material(0x101a2a,0.88,0.26), edgeMat=new THREE.MeshBasicMaterial({color:0x25d9dc}), windowMat=new THREE.MeshBasicMaterial({color:0x6a8aa8,transparent:true,opacity:0.48});
+  for(let i=0;i<46;i++){
+    const side=i%2===0?-1:1, z=-12-(i%23)*5.4, h=12+(i%6)*6.5, w=2.8+(i%4)*1.1;
+    const tower=new THREE.Group();tower.position.set(side*(17+(i%5)*4.3),0,z);
+    const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*0.82),towerMat);body.position.y=h/2;tower.add(body);
+    const spine=new THREE.Mesh(new THREE.BoxGeometry(0.07,h*0.92,0.08),edgeMat);spine.position.set(-w*0.34,h/2,w*0.42);tower.add(spine);
+    for(let j=0;j<Math.floor(h/2.5);j++){
+      const band=new THREE.Mesh(new THREE.BoxGeometry(w*0.72,0.045,0.025),windowMat);band.position.set(0,1.2+j*2.35,w*0.42+0.02);tower.add(band);
+    }
+    scene.add(tower);
   }
-  for(let i=0;i<24;i++){
-    const side=i%2===0?-1:1, z=-4-(i%12)*3.7;
-    createTree(scene,side*(8.5+(i%4)*2.1),z,0.75+(i%3)*0.18,i+3);
+  // Floating data monoliths and suspended architectural bridges.
+  for(let i=0;i<15;i++){
+    const x=(i%2?1:-1)*(8+(i%5)*4), z=-9-Math.floor(i/2)*6;
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(5+(i%3)*2,0.24,1.8),material(0x27384b,0.94,0.2));
+    slab.position.set(x,8+(i%4)*3,z);slab.rotation.z=(i%2?1:-1)*0.08;scene.add(slab);
+    const light=new THREE.Mesh(new THREE.BoxGeometry(4.5+(i%3)*2,0.035,0.045),new THREE.MeshBasicMaterial({color:i%3===0?0xc6f432:0x38d9e8}));
+    light.position.set(x,slab.position.y-0.15,z+0.93);scene.add(light);
   }
-  const grassMat=new THREE.MeshStandardMaterial({color:0x9b9b4c,roughness:1,side:THREE.DoubleSide});
-  const bladeGeo=new THREE.ConeGeometry(0.055,0.72,4);
-  const grass=new THREE.InstancedMesh(bladeGeo,grassMat,620);
-  const dummy=new THREE.Object3D();
-  for(let i=0;i<620;i++){
-    const x=(Math.random()-0.5)*42,z=2-Math.random()*48;
-    dummy.position.set(x,0.22,z); dummy.rotation.set(0,Math.random()*Math.PI,((Math.random()-0.5)*0.3));
-    const h=0.55+Math.random()*1.25; dummy.scale.set(0.65,h,0.65); dummy.updateMatrix(); grass.setMatrixAt(i,dummy.matrix);
+  const horizon=new THREE.Mesh(new THREE.SphereGeometry(95,48,32),new THREE.MeshBasicMaterial({color:0x070d19,side:THREE.BackSide}));horizon.position.set(0,18,-22);scene.add(horizon);
+  // Circuit pathways embedded into the floor.
+  for(let i=0;i<22;i++){
+    const x=-19+i*1.8;
+    const pts=[new THREE.Vector3(x,0.012,4),new THREE.Vector3(x,0.012,-4),new THREE.Vector3(x*0.72,0.012,-12),new THREE.Vector3(x*0.6,0.012,-34)];
+    const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),36,0.018,5,false),new THREE.MeshBasicMaterial({color:i%4===0?0xc6f432:0x287d9b,transparent:true,opacity:0.58}));scene.add(line);
   }
-  scene.add(grass);
-  const flowers=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055,0.08,0.9,5),material(0x9d6680,0.08,0.85),95);
-  for(let i=0;i<95;i++){dummy.position.set((Math.random()-0.5)*34,0.48,1-Math.random()*43);dummy.rotation.set(0,Math.random()*2,0.08);dummy.scale.set(1,0.8+Math.random()*0.8,1);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);}
-  scene.add(flowers);
-  // A colossal weathered signal-tree and its suspended canopy become the world landmark.
-  const spire=new THREE.Group(); spire.position.set(-12,0,-13);
-  const stone=material(0x716b58,0.58,0.72), bronze=material(0x85633d,0.78,0.34);
-  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.9,13,9),stone); shaft.position.y=6.5; spire.add(shaft);
-  for(let i=0;i<8;i++){const ledge=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.42,1.15),bronze);const a=i*Math.PI/4;ledge.position.set(Math.cos(a)*1.12,2+i*1.15,Math.sin(a)*1.12);ledge.rotation.y=a;spire.add(ledge);}
-  const disc=new THREE.Mesh(new THREE.CylinderGeometry(5.4,5.8,0.68,48),bronze);disc.position.y=13.1;spire.add(disc);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(5.55,0.13,10,64),material(0xb08a58,0.85,0.28));rim.rotation.x=Math.PI/2;rim.position.y=13.48;spire.add(rim);
-  scene.add(spire);
-  for(let i=0;i<9;i++) createTree(scene,-27+i*6, -8-(i%3)*8,0.8+(i%3)*0.15,40+i);
+  // Sparse luminous data particles replace dust and natural ambience.
+  const count=850, pos=new Float32Array(count*3);
+  for(let i=0;i<count;i++){pos[i*3]=(Math.random()-0.5)*110;pos[i*3+1]=1+Math.random()*42;pos[i*3+2]=-58+Math.random()*66;}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0x73c8d8,size:0.045,transparent:true,opacity:0.62})));
 }
+
 function createPortal(portal: PortalData, scene: THREE.Scene) {
   const group = new THREE.Group();
   group.position.set(portal.x, 0, portal.z);
@@ -191,20 +197,20 @@ function silverMaterial() {
 }
 
 function createWorld(scene: THREE.Scene) {
-  scene.background = new THREE.Color(0x9a8b73);
-  scene.fog = new THREE.FogExp2(0xb0a38b, 0.009);
-  scene.add(new THREE.HemisphereLight(0xffe6c1, 0x243021, 2.0));
+  scene.background = new THREE.Color(0x050a14);
+  scene.fog = new THREE.FogExp2(0x07111f, 0.0065);
+  scene.add(new THREE.HemisphereLight(0x9ab8d5, 0x080d18, 1.65));
 
-  const key = new THREE.DirectionalLight(0xffd39b, 3.7);
+  const key = new THREE.DirectionalLight(0xb7d8f4, 3.2);
   key.position.set(-22, 28, 12);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xc8d7a4, 1.7);
+  const rim = new THREE.DirectionalLight(0x36dce7, 2.1);
   rim.position.set(14, 12, -16);
   scene.add(rim);
-  const coreLight = new THREE.PointLight(0xd2a46b, 22, 48, 2);
+  const coreLight = new THREE.PointLight(0x26d9df, 30, 55, 2);
   coreLight.position.set(-8, 11, -14);
   scene.add(coreLight);
-  const backLight = new THREE.PointLight(0x5377a5, 28, 35, 2);
+  const backLight = new THREE.PointLight(0x6d72ff, 24, 45, 2);
   backLight.position.set(0, 9, -27);
   scene.add(backLight);
 
@@ -325,7 +331,11 @@ export function AccessWorldSection() {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    renderer.domElement.className = 'absolute inset-0 h-full w-full';
+    renderer.domElement.className = 'absolute inset-0 h-full w-full select-none';
+    renderer.domElement.style.touchAction = 'pan-y';
+    renderer.domElement.style.userSelect = 'none';
+    (renderer.domElement.style as CSSStyleDeclaration & { webkitUserSelect?: string; webkitTouchCallout?: string }).webkitUserSelect = 'none';
+    (renderer.domElement.style as CSSStyleDeclaration & { webkitUserSelect?: string; webkitTouchCallout?: string }).webkitTouchCallout = 'none';
     renderer.domElement.setAttribute('aria-label', 'محیط سه‌بعدی تعاملی ACCESS');
     host.appendChild(renderer.domElement);
 
@@ -364,6 +374,10 @@ export function AccessWorldSection() {
       pointer.active = true;
     };
     const onPointerLeave = () => { pointer.active = false; };
+    const preventCanvasMenu = (event: Event) => event.preventDefault();
+    renderer.domElement.addEventListener('contextmenu', preventCanvasMenu);
+    renderer.domElement.addEventListener('dragstart', preventCanvasMenu);
+    renderer.domElement.addEventListener('selectstart', preventCanvasMenu);
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerleave', onPointerLeave);
     let frame = 0;
@@ -454,6 +468,9 @@ export function AccessWorldSection() {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', clearKeys);
+      renderer.domElement.removeEventListener('contextmenu', preventCanvasMenu);
+      renderer.domElement.removeEventListener('dragstart', preventCanvasMenu);
+      renderer.domElement.removeEventListener('selectstart', preventCanvasMenu);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
       renderer.dispose();
@@ -482,7 +499,7 @@ export function AccessWorldSection() {
           <div className="max-w-[min(90%,560px)] text-right">
             <p className="mb-2 font-mono text-[9px] tracking-[0.3em] text-[#C6F432] sm:text-[10px]">ACCESS / THE UNIVERSE</p>
             <h2 className="text-2xl font-black leading-[1.35] text-white sm:text-4xl">این‌بار فقط سایت را نمی‌بینی؛ <span className="text-[#C6F432]">واردش می‌شی.</span></h2>
-            <p className="mt-2 max-w-lg text-[11px] leading-6 text-[#B2BDCA] sm:text-sm sm:leading-7">با A-X در سرزمین اختصاصی ACCESS حرکت کن، پورتال‌ها را کشف کن و مسیر مناسب ایده‌ات را پیدا کن.</p>
+            <p className="mt-2 max-w-lg text-[11px] leading-6 text-[#B2BDCA] sm:text-sm sm:leading-7">در یک کلان‌شهر دیجیتال عظیم حرکت کن؛ پورتال‌های ACCESS در دل معماری آینده‌نگر منتظر تو هستند.</p>
           </div>
           <div className="hidden shrink-0 items-center gap-2 rounded-full border border-white/10 bg-black/45 px-3 py-2 font-mono text-[10px] text-[#9BA6B6] backdrop-blur-md sm:flex">
             <span className={worldReady ? 'h-1.5 w-1.5 rounded-full bg-[#C6F432] shadow-[0_0_10px_#C6F432]' : 'h-1.5 w-1.5 rounded-full bg-[#8B95A4]'} />
@@ -490,11 +507,11 @@ export function AccessWorldSection() {
           </div>
         </div>
 
-        <div className="relative overflow-hidden border-y border-white/10 bg-[#070B11] shadow-[0_35px_100px_rgba(0,0,0,.5)] sm:rounded-[1.75rem] sm:border">
+        <div className="relative overflow-hidden border-y border-white/10 bg-[#070B11] shadow-[0_35px_100px_rgba(0,0,0,.5)] select-none [touch-action:pan-y] sm:rounded-[1.75rem] sm:border">
           <div ref={mountRef} className="relative h-[calc(100svh-64px)] min-h-[650px] w-full touch-pan-y sm:min-h-[700px] lg:min-h-[calc(100svh-64px)]" />
           <div className="pointer-events-none absolute left-5 top-[170px] rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-left backdrop-blur-md sm:left-8 sm:top-[190px] lg:left-12">
-            <p className="font-mono text-[9px] tracking-[0.22em] text-[#C6F432]">A-X / FIELD EXPLORER</p>
-            <p className="mt-1 text-[10px] text-[#D8E0EB]">UNIT 001 · ACCESS CORE</p>
+            <p className="font-mono text-[9px] tracking-[0.22em] text-[#C6F432]">ACCESS / DIGITAL RUNNER</p>
+            <p className="mt-1 text-[10px] text-[#D8E0EB]">UNIT 001 · NEURAL AVATAR</p>
           </div>
 
           <div className="absolute bottom-4 left-4 right-4 flex flex-col gap-3 sm:bottom-6 sm:left-6 sm:right-6 sm:flex-row sm:items-end sm:justify-between">
@@ -526,7 +543,7 @@ export function AccessWorldSection() {
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-4 text-[10px] text-[#7D899A] sm:px-2">
-          <span>موس را حرکت بده تا A-X همراهت بیاید · موبایل: با دکمه‌های حرکت جابه‌جا شو و صفحه را عادی اسکرول کن</span>
+          <span>موس را حرکت بده تا کاراکتر همراهت بیاید · موبایل: با دکمه‌های حرکت جابه‌جا شو و صفحه را عادی اسکرول کن</span>
           <span className="font-mono tracking-[0.16em]">ACCESS / EXPLORE / DISCOVER</span>
         </div>
       </div>
