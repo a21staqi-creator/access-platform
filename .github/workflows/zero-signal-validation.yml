@@ -1,0 +1,33 @@
+name: ZERO SIGNAL validation
+
+on:
+  push:
+    branches:
+      - "zero-signal/**"
+  pull_request:
+    paths:
+      - "src/components/game/**"
+      - "package.json"
+      - "vite.config.*"
+      - "tsconfig*.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript validation
+        run: npm run lint
+      - name: Production build
+        run: npm run build
