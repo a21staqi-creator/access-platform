@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 export type QualityTier = 'low' | 'balanced' | 'high';
 export type LocomotionState = 'idle' | 'walk' | 'run' | 'turn';
-export type ExplorationToolId = 'spectral-scanner' | 'signal-beacon' | 'pulse-shield';
+export type ExplorationToolId = 'scanner' | 'beacon' | 'shield';
 
 export interface GameQualityProfile {
   tier: QualityTier;
