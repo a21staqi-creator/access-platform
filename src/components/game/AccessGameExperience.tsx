@@ -91,6 +91,11 @@ export function AccessGameExperience() {
   const [gameMode,setGameMode]=useState<'story'|'open'|null>(null);
   const [selectedGadget,setSelectedGadget]=useState<'scanner'|'beacon'|'shield'>('scanner');
   const [weaponMenu,setWeaponMenu]=useState(false);
+  const gadgetBuilderRef=useRef<((kind:'scanner'|'beacon'|'shield')=>void)|null>(null);
+
+  useEffect(()=>{
+    gadgetBuilderRef.current?.(selectedGadget);
+  },[selectedGadget]);
 
   useEffect(()=>{
     const update=()=>setLandscape(window.matchMedia('(orientation: landscape)').matches);
@@ -132,7 +137,23 @@ export function AccessGameExperience() {
     const arms=new THREE.Group();viewModel.add(arms);
     for(const side of [-1,1]){const fore=addVM(new THREE.CapsuleGeometry(.085,.42,6,12),vmFabric,[side*.34,-.16,-.05],arms);fore.rotation.z=side*.28;const glove=addVM(new THREE.SphereGeometry(.09,16,12),vmRubber,[side*.28,-.29,-.31],arms);glove.scale.set(1,.72,1.25);addVM(new THREE.BoxGeometry(.12,.07,.08),vmSkin,[side*.28,-.29,-.25],arms);}
     const weaponRig=new THREE.Group();viewModel.add(weaponRig);
-    const buildViewGadget=(kind:'scanner'|'beacon'|'shield')=>{while(weaponRig.children.length){const child=weaponRig.children[0] as THREE.Mesh;weaponRig.remove(child);if(child.geometry)child.geometry.dispose();}const color=kind==='scanner'?0x58e9ef:kind==='beacon'?0xc6f432:0x9b8cff;const shell=new THREE.MeshStandardMaterial({color:0x202a35,metalness:.72,roughness:.32});const glow=new THREE.MeshBasicMaterial({color});addVM(new THREE.BoxGeometry(.2,.16,.34),shell,[.12,-.18,-.42],weaponRig);addVM(new THREE.CylinderGeometry(.075,.075,.045,24),glow,[.12,-.16,-.62],weaponRig).rotation.x=Math.PI/2;addVM(new THREE.BoxGeometry(.09,.1,.12),vmRubber,[.12,-.3,-.36],weaponRig);addVM(new THREE.BoxGeometry(.035,.035,.12),glow,[.12,-.07,-.42],weaponRig);};
+    const buildViewGadget=(kind:'scanner'|'beacon'|'shield')=>{
+      while(weaponRig.children.length){
+        const child=weaponRig.children[0] as THREE.Mesh;
+        weaponRig.remove(child);
+        child.geometry.dispose();
+        const materials=Array.isArray(child.material)?child.material:[child.material];
+        materials.forEach((material)=>{if(material!==vmRubber)material.dispose();});
+      }
+      const color=kind==='scanner'?0x58e9ef:kind==='beacon'?0xc6f432:0x9b8cff;
+      const shell=new THREE.MeshStandardMaterial({color:0x202a35,metalness:.72,roughness:.32});
+      const glow=new THREE.MeshBasicMaterial({color});
+      addVM(new THREE.BoxGeometry(.2,.16,.34),shell,[.12,-.18,-.42],weaponRig);
+      addVM(new THREE.CylinderGeometry(.075,.075,.045,24),glow,[.12,-.16,-.62],weaponRig).rotation.x=Math.PI/2;
+      addVM(new THREE.BoxGeometry(.09,.1,.12),vmRubber,[.12,-.3,-.36],weaponRig);
+      addVM(new THREE.BoxGeometry(.035,.035,.12),glow,[.12,-.07,-.42],weaponRig);
+    };
+    gadgetBuilderRef.current=buildViewGadget;
     buildViewGadget(selectedGadget);viewModel.visible=false;
     scene.add(new THREE.HemisphereLight(0x9ab8d5,0x070b14,1.45));
     const key=new THREE.DirectionalLight(0xd5e7ff,3.2);key.position.set(-12,22,10);key.castShadow=quality.shadows;key.shadow.mapSize.set(quality.shadowMapSize,quality.shadowMapSize);key.shadow.camera.left=-38;key.shadow.camera.right=38;key.shadow.camera.top=42;key.shadow.camera.bottom=-42;key.shadow.bias=-.00018;scene.add(key);
@@ -211,8 +232,8 @@ export function AccessGameExperience() {
       const camDist=gameMode==='open'?7.2:6.1;const desired=new THREE.Vector3(agent.position.x+Math.sin(yaw)*camDist,agent.position.y+2.55+pitch*1.8,agent.position.z+Math.cos(yaw)*camDist);camera.position.lerp(desired,.13);camera.lookAt(agent.position.x,agent.position.y+1.35,agent.position.z-.2);renderer.render(scene,camera);
       if(t-lastUi>.15){lastUi=t;setHealth(Math.round(state.health));setEnergy(Math.round(state.energy));setScore(state.score);setPlayerPosition({x:agent.position.x,z:agent.position.z});}
     };animate();
-    return()=>{disposed=true;discoveries.dispose();world.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);window.removeEventListener('blur',clear);renderer.domElement.removeEventListener('pointerdown',lookDown);renderer.domElement.removeEventListener('pointermove',lookMove);renderer.domElement.removeEventListener('pointerup',lookUp);renderer.domElement.removeEventListener('pointercancel',lookUp);camera.remove(viewModel);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});renderer.domElement.remove();};
-  },[started,runId,gameMode,selectedGadget,qualityTier]);
+    return()=>{disposed=true;discoveries.dispose();world.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);window.removeEventListener('blur',clear);renderer.domElement.removeEventListener('pointerdown',lookDown);renderer.domElement.removeEventListener('pointermove',lookMove);renderer.domElement.removeEventListener('pointerup',lookUp);renderer.domElement.removeEventListener('pointercancel',lookUp);gadgetBuilderRef.current=null;camera.remove(viewModel);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});renderer.domElement.remove();};
+  },[started,runId,gameMode,qualityTier]);
 
   const press=(name:'fire'|'dash'|'shield',value:boolean)=>{actions.current[name]=value;};
   if(!landscape) return <div className="fixed inset-0 z-[9999] grid place-items-center overflow-hidden bg-[#04070d] px-6 text-center text-white"><div className="absolute inset-0 opacity-30" style={{backgroundImage:'linear-gradient(rgba(38,220,226,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(38,220,226,.13) 1px,transparent 1px)',backgroundSize:'38px 38px'}}/><div className="relative z-10 max-w-md"><div className="mx-auto mb-7 grid h-24 w-24 place-items-center rounded-[2rem] border border-cyan-300/40 bg-cyan-300/10 text-5xl text-cyan-200 shadow-[0_0_70px_rgba(34,211,238,.18)]">↻</div><p className="font-mono text-xs tracking-[.38em] text-cyan-300">ACCESS / ZERO SIGNAL</p><h1 className="mt-4 text-3xl font-black">صفحه را بچرخان</h1><p className="mt-3 text-sm leading-7 text-slate-400">برای ورود به جهان بازی، گوشی را افقی کن. تا چرخاندن صفحه، محیط بازی بارگذاری نمی‌شود.</p><div className="mt-7 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/[.06] px-5 py-3 text-xs text-slate-300">گوشی را به حالت افقی ↔</div></div></div>;
