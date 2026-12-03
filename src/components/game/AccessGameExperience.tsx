@@ -10,6 +10,7 @@ import { VirtualJoystick } from './controls/VirtualJoystick';
 import { ExplorationMinimap } from './ui/ExplorationMinimap';
 import { SignalDiscoverySystem } from './world/SignalDiscoverySystem';
 import { getInstalledAssets } from './core/assetManifest';
+import { OPERATOR_PROFILES, type OperatorId } from './character/CharacterCatalog';
 
 type Enemy = { group: THREE.Group; hp: number; cooldown: number };
 type Shot = { mesh: THREE.Mesh; velocity: THREE.Vector3; life: number };
@@ -18,8 +19,9 @@ function makeMaterial(color:number, metalness=0.65, roughness=0.3, emissive=0) {
   return new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, emissiveIntensity: emissive ? 1.8 : 0 });
 }
 
-function createAgent() {
- const root=new THREE.Group(),hoodie=makeMaterial(0x171b22,.06,.94),trim=makeMaterial(0x343b42,.12,.8),pants=makeMaterial(0x252b32,.04,.96),boots=makeMaterial(0x11151a,.2,.8),skin=makeMaterial(0xb98570,.02,.78),hair=makeMaterial(0x211a18,.02,.9),beard=makeMaterial(0x30231f,.02,.98),metal=makeMaterial(0x9caab2,.8,.24);
+function createAgent(operatorId:OperatorId='ranger') {
+ const palette=OPERATOR_PROFILES[operatorId].colors;
+ const root=new THREE.Group(),hoodie=makeMaterial(palette.body,.06,.94),trim=makeMaterial(palette.trim,.12,.8),pants=makeMaterial(palette.pants,.04,.96),boots=makeMaterial(palette.boots,.2,.8),skin=makeMaterial(0xb98570,.02,.78),hair=makeMaterial(0x211a18,.02,.9),beard=makeMaterial(0x30231f,.02,.98),metal=makeMaterial(0x9caab2,.8,.24);
  const add=(g:THREE.BufferGeometry,m:THREE.Material,p:[number,number,number],parent:THREE.Group)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
  const torso=new THREE.Group();torso.position.y=1.35;root.add(torso);const body=add(new THREE.CapsuleGeometry(.32,.58,8,18),hoodie,[0,0,0],torso);body.scale.set(1,.98,.8);add(new THREE.SphereGeometry(.27,18,14),trim,[0,.36,-.05],torso).scale.set(1,.9,.72);
  const head=new THREE.Group();head.position.set(0,1.98,-.015);root.add(head);add(new THREE.SphereGeometry(.235,28,22),skin,[0,0,0],head).scale.set(.88,1.12,.88);add(new THREE.SphereGeometry(.245,28,18,0,Math.PI*2,0,Math.PI*.58),hair,[0,.11,.015],head).scale.set(1.02,1.05,1);add(new THREE.SphereGeometry(.19,20,12,0,Math.PI,0,Math.PI*.55),hair,[0,.14,-.16],head).scale.set(1,.55,.65);add(new THREE.SphereGeometry(.19,20,14),beard,[0,-.12,-.045],head).scale.set(.9,.58,.82);
@@ -53,7 +55,7 @@ function createAgent() {
  const radio=add(new THREE.BoxGeometry(.12,.22,.07),trim,[.27,1.63,.24],root);radio.rotation.z=.12;
  const antenna=add(new THREE.CylinderGeometry(.012,.012,.34,7),metal,[.3,1.9,.25],root);antenna.rotation.z=-.1;
  const wristModule=add(new THREE.BoxGeometry(.14,.11,.11),metal,[.39,1.18,-.02],root);wristModule.rotation.z=.2;
- add(new THREE.BoxGeometry(.085,.045,.012),makeMaterial(0xc6f432,.4,.25,0x557700),[.39,1.19,-.08],root);
+ add(new THREE.BoxGeometry(.085,.045,.012),makeMaterial(palette.accent,.4,.25,palette.accent),[.39,1.19,-.08],root);
  root.userData.motion={leftArm,rightArm,leftLeg,rightLeg,torso};return root;
 }
 function createDrone() {
@@ -90,6 +92,7 @@ export function AccessGameExperience() {
   const [landscape,setLandscape]=useState(()=>window.matchMedia('(orientation: landscape)').matches);
   const [gameMode,setGameMode]=useState<'story'|'open'|null>(null);
   const [selectedGadget,setSelectedGadget]=useState<'scanner'|'beacon'|'shield'>('scanner');
+  const [selectedOperator,setSelectedOperator]=useState<OperatorId>('ranger');
   const [weaponMenu,setWeaponMenu]=useState(false);
   const gadgetBuilderRef=useRef<((kind:'scanner'|'beacon'|'shield')=>void)|null>(null);
 
@@ -176,7 +179,7 @@ export function AccessGameExperience() {
     const world=new BaghestanWorld(scene,districtSpecs);
     const discoveries=new SignalDiscoverySystem(scene);
     const gate=new THREE.Group();gate.position.set(0,0,-245);const gm=makeMaterial(0x26374a,.95,.18);for(const [x,y,z,sx,sy,sz] of [[-13,8,0,1,16,1],[13,8,0,1,16,1],[0,16,0,27,1,1]] as number[][]){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),gm);m.position.set(x,y,z);gate.add(m);}scene.add(gate);
-    let agent=createAgent();agent.position.set(0,0,4);state.agent=agent;scene.add(agent);world.update(agent.position);
+    let agent=createAgent(selectedOperator);agent.position.set(0,0,4);state.agent=agent;scene.add(agent);world.update(agent.position);
     let disposed=false;
     let characterAnimator:CharacterAnimator|null=null;
     const characterLoader=new GLTFLoader();
@@ -233,7 +236,7 @@ export function AccessGameExperience() {
       if(t-lastUi>.15){lastUi=t;setHealth(Math.round(state.health));setEnergy(Math.round(state.energy));setScore(state.score);setPlayerPosition({x:agent.position.x,z:agent.position.z});}
     };animate();
     return()=>{disposed=true;characterAnimator?.dispose();discoveries.dispose();world.dispose();cancelAnimationFrame(raf);ro.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);window.removeEventListener('blur',clear);renderer.domElement.removeEventListener('pointerdown',lookDown);renderer.domElement.removeEventListener('pointermove',lookMove);renderer.domElement.removeEventListener('pointerup',lookUp);renderer.domElement.removeEventListener('pointercancel',lookUp);gadgetBuilderRef.current=null;camera.remove(viewModel);renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});renderer.domElement.remove();};
-  },[started,runId,gameMode,qualityTier]);
+  },[started,runId,gameMode,qualityTier,selectedOperator]);
 
   const press=(name:'fire'|'dash'|'shield',value:boolean)=>{actions.current[name]=value;};
   if(!landscape) return <div className="fixed inset-0 z-[9999] grid place-items-center overflow-hidden bg-[#04070d] px-6 text-center text-white"><div className="absolute inset-0 opacity-30" style={{backgroundImage:'linear-gradient(rgba(38,220,226,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(38,220,226,.13) 1px,transparent 1px)',backgroundSize:'38px 38px'}}/><div className="relative z-10 max-w-md"><div className="mx-auto mb-7 grid h-24 w-24 place-items-center rounded-[2rem] border border-cyan-300/40 bg-cyan-300/10 text-5xl text-cyan-200 shadow-[0_0_70px_rgba(34,211,238,.18)]">↻</div><p className="font-mono text-xs tracking-[.38em] text-cyan-300">ACCESS / ZERO SIGNAL</p><h1 className="mt-4 text-3xl font-black">صفحه را بچرخان</h1><p className="mt-3 text-sm leading-7 text-slate-400">برای ورود به جهان بازی، گوشی را افقی کن. تا چرخاندن صفحه، محیط بازی بارگذاری نمی‌شود.</p><div className="mt-7 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/[.06] px-5 py-3 text-xs text-slate-300">گوشی را به حالت افقی ↔</div></div></div>;
@@ -248,7 +251,7 @@ export function AccessGameExperience() {
     `}</style>
     <div className="access-game-viewport">
       <div ref={hostRef} className="absolute inset-0"/>
-      {!started&&<div className="absolute inset-0 z-30 overflow-y-auto bg-[#080b0d]"><ZeroSignalLobby onStart={begin} onExit={()=>window.location.assign('/')} onSelectEquipment={setSelectedGadget} /></div>}
+      {!started&&<div className="absolute inset-0 z-30 overflow-y-auto bg-[#080b0d]"><ZeroSignalLobby onStart={begin} onExit={()=>window.location.assign('/')} onSelectEquipment={setSelectedGadget} onSelectOperator={setSelectedOperator} /></div>}
       {started&&<><div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 p-3 sm:p-5"><div className="access-hud min-w-[160px] rounded-xl p-3"><div className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-cyan-300"><Heart className="h-3.5 w-3.5"/>VITAL</div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-rose-400" style={{width:health+'%'}}/></div><div className="mt-2 flex items-center justify-between text-[10px] text-slate-300"><span>{health}%</span><span>SHIELD {energy}%</span></div><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-cyan-300" style={{width:energy+'%'}}/></div></div><div className="access-hud rounded-xl px-5 py-3 text-center"><p className="font-mono text-[9px] tracking-[.3em] text-cyan-300">{gameMode==='open'?'BAGHESTAN / EXPLORATION':'BAGHESTAN / MISSION'}</p><p className="mt-1 text-sm font-bold">{mission}</p><p className="mt-1 font-mono text-[10px] text-slate-400">{gameMode==='open'?'FREE ROAM':'WAVE '+wave} · SCORE {score.toString().padStart(6,'0')}</p><p className="mt-1 font-mono text-[9px] text-cyan-200">{selectedGadget==='scanner'?'SCANNER':selectedGadget==='beacon'?'BEACON':'SHIELD MODULE'} · THIRD PERSON</p></div><div className="pointer-events-auto flex gap-2"><button onClick={()=>setSettingsOpen(v=>!v)} className="access-hud rounded-full border border-white/25 bg-white/10 px-3 py-3 text-xs">تنظیمات</button><button onClick={async()=>{setStarted(false);setGameMode(null);try{if(document.fullscreenElement)await document.exitFullscreen();}catch{}}} className="pointer-events-auto access-hud rounded-full border border-white/25 bg-white/10 px-4 py-3 text-xs shadow-[0_8px_30px_rgba(0,0,0,.35)] backdrop-blur-2xl">خروج <ArrowLeft className="inline h-4 w-4"/></button></div></div>
       <div className="absolute right-4 top-24 z-20 flex flex-col items-end gap-2 sm:right-7 sm:top-28"><ExplorationMinimap x={playerPosition.x} z={playerPosition.z} district={playerPosition.z>-45?'بافت قدیمی':playerPosition.z>-115?'محله مسکونی':playerPosition.z>-185?'گذر بازار':'حاشیه باغ‌ها'}/><div className="access-hud rounded-lg px-3 py-2 text-[10px] text-white/70">کشف سیگنال‌ها <b className="ml-2 font-mono text-[#c6f432]">{discoveredCount}/4</b></div></div>{nearbySignal&&<div className="absolute bottom-28 left-1/2 z-30 w-[min(88vw,330px)] -translate-x-1/2 rounded-xl border border-[#c6f432]/40 bg-[#09100e]/95 p-3 shadow-2xl backdrop-blur-xl"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] tracking-widest text-[#c6f432]">SIGNAL DETECTED</p><p className="mt-1 text-sm font-bold">{nearbySignal.title}</p><p className="mt-1 text-[11px] leading-5 text-white/55">{nearbySignal.hint}</p></div><button onClick={()=>{actions.current.interact=true;}} className="shrink-0 rounded-lg bg-[#c6f432] px-4 py-3 text-xs font-black text-[#10140a]">بررسی</button></div><p className="mt-2 text-[9px] text-white/35">یا کلید E را بزن</p></div>}{discoveryToast&&<div className="pointer-events-auto absolute left-1/2 top-24 z-30 -translate-x-1/2 rounded-full border border-[#c6f432]/30 bg-black/75 px-4 py-2 text-center text-[10px] text-[#dffb91]">{discoveryToast}<button onClick={()=>setDiscoveryToast('')} className="ml-3 text-white/50">×</button></div>}
       <div className="absolute bottom-4 left-4 z-20 sm:bottom-7 sm:left-7"><VirtualJoystick onChange={(value)=>{moveInput.current.x=value.x;moveInput.current.y=value.y;}} size={128}/></div>
