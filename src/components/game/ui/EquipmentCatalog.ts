@@ -1,4 +1,4 @@
-export type ExplorationEquipmentId = 'spectral-scanner' | 'signal-beacon' | 'pulse-shield';
+export type ExplorationEquipmentId = 'scanner' | 'beacon' | 'shield';
 
 export interface ExplorationEquipment {
   id: ExplorationEquipmentId;
@@ -12,17 +12,17 @@ export interface ExplorationEquipment {
 
 export const EXPLORATION_EQUIPMENT: ExplorationEquipment[] = [
   {
-    id: 'spectral-scanner', name: 'طیف‌نگار', category: 'recon',
+    id: 'scanner', name: 'طیف‌نگار', category: 'recon',
     description: 'نمایش رد سیگنال‌ها و سرنخ‌های محیطی در محدوده نزدیک.',
     accent: '#7DE7F2', charge: 100, visual: 'visor',
   },
   {
-    id: 'signal-beacon', name: 'نشانگر سیگنال', category: 'navigation',
+    id: 'beacon', name: 'نشانگر سیگنال', category: 'navigation',
     description: 'ثبت نقاط کشف‌شده و ساخت مسیر بازگشت روی نقشه.',
     accent: '#C6F432', charge: 3, visual: 'beacon',
   },
   {
-    id: 'pulse-shield', name: 'پالس محافظ', category: 'defense',
+    id: 'shield', name: 'پالس محافظ', category: 'defense',
     description: 'ایجاد پوشش انرژی کوتاه‌مدت در رویدادهای خیالی بازی.',
     accent: '#B6A1FF', charge: 2, visual: 'wrist-module',
   },
