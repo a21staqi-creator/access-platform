@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ArrowLeft, Crosshair, Heart, Shield, Zap, RotateCcw, Maximize2 } from 'lucide-react';
 
 type Enemy = { group: THREE.Group; hp: number; cooldown: number };
@@ -73,7 +74,7 @@ export function AccessGameExperience() {
     const mobile=matchMedia('(pointer:coarse)').matches;
     let renderer:THREE.WebGLRenderer;
     try{renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});}catch{return;}
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.2:1.7));renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.15:1.6));renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.domElement.className='absolute inset-0 h-full w-full';renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';host.appendChild(renderer.domElement);
     const scene=new THREE.Scene();scene.background=new THREE.Color(0x050914);scene.fog=new THREE.FogExp2(0x07101d,.0045);
     const camera=new THREE.PerspectiveCamera(66,host.clientWidth/host.clientHeight,.1,620);
@@ -93,7 +94,7 @@ export function AccessGameExperience() {
     const buildViewGadget=(kind:'scanner'|'beacon'|'shield')=>{while(weaponRig.children.length){const child=weaponRig.children[0] as THREE.Mesh;weaponRig.remove(child);if(child.geometry)child.geometry.dispose();}const color=kind==='scanner'?0x58e9ef:kind==='beacon'?0xc6f432:0x9b8cff;const shell=new THREE.MeshStandardMaterial({color:0x202a35,metalness:.72,roughness:.32});const glow=new THREE.MeshBasicMaterial({color});addVM(new THREE.BoxGeometry(.2,.16,.34),shell,[.12,-.18,-.42],weaponRig);addVM(new THREE.CylinderGeometry(.075,.075,.045,24),glow,[.12,-.16,-.62],weaponRig).rotation.x=Math.PI/2;addVM(new THREE.BoxGeometry(.09,.1,.12),vmRubber,[.12,-.3,-.36],weaponRig);addVM(new THREE.BoxGeometry(.035,.035,.12),glow,[.12,-.07,-.42],weaponRig);};
     buildViewGadget(selectedGadget);viewModel.visible=false;
     scene.add(new THREE.HemisphereLight(0x9ab8d5,0x070b14,1.45));
-    const key=new THREE.DirectionalLight(0xd5e7ff,3.2);key.position.set(-12,22,10);scene.add(key);
+    const key=new THREE.DirectionalLight(0xd5e7ff,3.2);key.position.set(-12,22,10);key.castShadow=!mobile;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-38;key.shadow.camera.right=38;key.shadow.camera.top=42;key.shadow.camera.bottom=-42;key.shadow.bias=-.00018;scene.add(key);
     const cyanLight=new THREE.PointLight(0x25dce8,36,55,2);cyanLight.position.set(0,9,-18);scene.add(cyanLight);
     const ground=new THREE.Mesh(new THREE.PlaneGeometry(230,440),makeMaterial(0x756c5b,.02,.98));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.16,-75);scene.add(ground);
     const asphalt=new THREE.Mesh(new THREE.PlaneGeometry(15,420),makeMaterial(0x292c2d,.02,.98));asphalt.rotation.x=-Math.PI/2;asphalt.position.set(0,-.08,-75);scene.add(asphalt);
@@ -105,7 +106,24 @@ export function AccessGameExperience() {
     for(let i=0;i<8;i++){const z=10-i*35,side=i%2?1:-1,car=new THREE.Group();car.position.set(side*5.2,0,z);scene.add(car);box(2.1,.65,4.1,0,.65,0,shadow,car);box(1.65,.72,2.05,0,1.25,-.1,glass,car);for(const sx of [-.85,.85])for(const sz of [-1.25,1.25]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,14),shadow);wheel.rotation.z=Math.PI/2;wheel.position.set(sx,.35,sz);car.add(wheel);}}
     const orchard=new THREE.Group();orchard.position.set(31,0,-85);scene.add(orchard);for(let i=0;i<30;i++){const x=i%6*3.1,z=Math.floor(i/6)*5.5,trunk=new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,1.8,7),rust);trunk.position.set(x,.9,z);orchard.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),makeMaterial(0x596044,.02,.98));crown.position.set(x,2.05,z);crown.scale.set(1.1,.85,1);orchard.add(crown);}
     const gate=new THREE.Group();gate.position.set(0,0,-245);const gm=makeMaterial(0x26374a,.95,.18);for(const [x,y,z,sx,sy,sz] of [[-13,8,0,1,16,1],[13,8,0,1,16,1],[0,16,0,27,1,1]] as number[][]){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),gm);m.position.set(x,y,z);gate.add(m);}scene.add(gate);
-    const agent=createAgent();agent.position.set(0,0,4);state.agent=agent;scene.add(agent);
+    let agent=createAgent();agent.position.set(0,0,4);state.agent=agent;scene.add(agent);
+    let characterMixer:THREE.AnimationMixer|null=null;
+    let idleAction:THREE.AnimationAction|null=null;
+    let walkAction:THREE.AnimationAction|null=null;
+    let activeLocomotion:THREE.AnimationAction|null=null;
+    const switchLocomotion=(next:THREE.AnimationAction|null)=>{if(!next||next===activeLocomotion)return;next.reset().fadeIn(.22).play();activeLocomotion?.fadeOut(.22);activeLocomotion=next;};
+    const characterLoader=new GLTFLoader();characterLoader.setCrossOrigin('anonymous');
+    characterLoader.load('https://tevy.dev/models/casual-walker/v1/lod1.glb',(gltf)=>{
+      if(disposed){gltf.scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.dispose());}});return;}
+      const model=gltf.scene;model.position.copy(agent.position);model.rotation.y=Math.PI;model.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+      scene.add(model);agent.visible=false;agent=model;state.agent=model;
+      characterMixer=new THREE.AnimationMixer(model);
+      const findClip=(patterns:RegExp[])=>gltf.animations.find(c=>patterns.some(p=>p.test(c.name)));
+      const idleClip=findClip([/^idle$/i,/idle/i])??gltf.animations[0];
+      const walkClip=findClip([/^walk$/i,/walk/i,/locomotion/i]);
+      if(idleClip){idleAction=characterMixer.clipAction(idleClip);idleAction.setLoop(THREE.LoopRepeat,Infinity);idleAction.play();activeLocomotion=idleAction;}
+      if(walkClip){walkAction=characterMixer.clipAction(walkClip);walkAction.setLoop(THREE.LoopRepeat,Infinity);}
+    },undefined,(error)=>{console.warn('Rigged character could not be loaded; keeping local fallback character.',error);});
     const enemyGroup=new THREE.Group();scene.add(enemyGroup);
     const shotsGroup=new THREE.Group();scene.add(shotsGroup);
     const clock=new THREE.Clock();let raf=0,disposed=false,lastUi=0;
@@ -125,7 +143,7 @@ export function AccessGameExperience() {
       const dash=actions.current.dash||keys.current.has('shift');const speed=dash?13.5:6.2;if(moving.lengthSq()){moving.normalize();const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));moving.copy(forward.multiplyScalar(-moving.z).add(right.multiplyScalar(moving.x))).multiplyScalar(speed*dt);}
       const roam=gameMode==='open';agent.position.x=THREE.MathUtils.clamp(agent.position.x+moving.x,roam?-72:-12,roam?72:12);agent.position.z=THREE.MathUtils.clamp(agent.position.z+moving.z,roam?-265:-238,roam?28:14);
       if(moving.lengthSq())agent.rotation.y=THREE.MathUtils.lerp(agent.rotation.y,Math.atan2(moving.x,-moving.z),.14);
-      const walking=moving.lengthSq()>0;agent.position.y=Math.abs(Math.sin(t*(dash?13:8)))*(walking?.035:0);const motion=agent.userData.motion as {leftArm:THREE.Group;rightArm:THREE.Group;leftLeg:THREE.Group;rightLeg:THREE.Group;torso:THREE.Group};const gait=walking?Math.sin(t*(dash?13:8)):0;motion.leftLeg.rotation.x=gait*.58;motion.rightLeg.rotation.x=-gait*.58;motion.leftArm.rotation.x=-gait*.42;motion.rightArm.rotation.x=gait*.42;motion.torso.rotation.x=dash?-.06:0;motion.torso.rotation.z=walking?Math.sin(t*(dash?13:8))*.018:0;
+      const walking=moving.lengthSq()>0;if(characterMixer){switchLocomotion(walking?(walkAction??idleAction):idleAction);if(walkAction)walkAction.timeScale=dash?1.38:1;characterMixer.update(dt);agent.position.y=0;}else{agent.position.y=Math.abs(Math.sin(t*(dash?13:8)))*(walking?.035:0);const motion=agent.userData.motion as {leftArm:THREE.Group;rightArm:THREE.Group;leftLeg:THREE.Group;rightLeg:THREE.Group;torso:THREE.Group}|undefined;const gait=walking?Math.sin(t*(dash?13:8)):0;if(motion){motion.leftLeg.rotation.x=gait*.58;motion.rightLeg.rotation.x=-gait*.58;motion.leftArm.rotation.x=-gait*.42;motion.rightArm.rotation.x=gait*.42;motion.torso.rotation.x=dash?-.06:0;motion.torso.rotation.z=walking?Math.sin(t*(dash?13:8))*.018:0;}}
       if(actions.current.fire||keys.current.has('j')){if(t-state.spawn>.18){fire();state.spawn=t;}}
       if(actions.current.dash||keys.current.has('shift'))state.energy=Math.max(0,state.energy-18*dt);else state.energy=Math.min(100,state.energy+7*dt);
       if(actions.current.shield||keys.current.has('k'))state.energy=Math.max(0,state.energy-12*dt);
@@ -163,7 +181,7 @@ export function AccessGameExperience() {
           <div className="mx-auto mt-4 grid max-w-3xl gap-4 text-right md:grid-cols-2">
             <button onClick={()=>begin('story')} className="access-hud rounded-2xl border-cyan-300/40 p-5 text-right transition hover:-translate-y-1 hover:border-cyan-200"><span className="font-mono text-[10px] tracking-[.25em] text-cyan-300">01 / CAMPAIGN</span><h2 className="mt-2 text-2xl font-black">حالت داستانی</h2><p className="mt-2 text-xs leading-6 text-slate-300">سه فصل اکتشاف؛ کوچه‌های متروک، خانه‌های نیمه‌ویران و باغ‌های رهاشده را جست‌وجو کن.</p><span className="mt-4 inline-flex rounded-lg bg-cyan-300 px-5 py-2.5 text-xs font-black text-slate-950">شروع داستان ←</span></button>
             <button onClick={()=>begin('open')} className="access-hud rounded-2xl border-lime-300/30 p-5 text-right transition hover:-translate-y-1 hover:border-lime-200"><span className="font-mono text-[10px] tracking-[.25em] text-lime-300">02 / OPEN WORLD</span><h2 className="mt-2 text-2xl font-black">جهان باز</h2><p className="mt-2 text-xs leading-6 text-slate-300">بدون مسیر اجباری؛ در شهر و باغ‌های اطراف آزادانه بگرد و نقاط مخفی را کشف کن.</p><span className="mt-4 inline-flex rounded-lg bg-lime-300 px-5 py-2.5 text-xs font-black text-slate-950">ورود به جهان باز ←</span></button>
-          </div><p className="mt-4 text-[10px] tracking-widest text-slate-500">LANDSCAPE EXPERIENCE · TOUCH / KEYBOARD · FULLSCREEN</p>
+          </div><p className="mt-4 text-[10px] tracking-widest text-slate-500">LANDSCAPE EXPERIENCE · TOUCH / KEYBOARD · FULLSCREEN · RIGGED CHARACTER</p>
         </div>
       </div>}
       {started&&<><div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 p-3 sm:p-5"><div className="access-hud min-w-[160px] rounded-xl p-3"><div className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-cyan-300"><Heart className="h-3.5 w-3.5"/>VITAL</div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-rose-400" style={{width:health+'%'}}/></div><div className="mt-2 flex items-center justify-between text-[10px] text-slate-300"><span>{health}%</span><span>SHIELD {energy}%</span></div><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-cyan-300" style={{width:energy+'%'}}/></div></div><div className="access-hud rounded-xl px-5 py-3 text-center"><p className="font-mono text-[9px] tracking-[.3em] text-cyan-300">{gameMode==='open'?'BAGHESTAN / EXPLORATION':'BAGHESTAN / MISSION'}</p><p className="mt-1 text-sm font-bold">{mission}</p><p className="mt-1 font-mono text-[10px] text-slate-400">{gameMode==='open'?'FREE ROAM':'WAVE '+wave} · SCORE {score.toString().padStart(6,'0')}</p><p className="mt-1 font-mono text-[9px] text-cyan-200">{selectedGadget==='scanner'?'SCANNER':selectedGadget==='beacon'?'BEACON':'SHIELD MODULE'} · THIRD PERSON</p></div><button onClick={async()=>{setStarted(false);setGameMode(null);try{if(document.fullscreenElement)await document.exitFullscreen();}catch{}}} className="pointer-events-auto access-hud rounded-full border border-white/25 bg-white/10 px-4 py-3 text-xs shadow-[0_8px_30px_rgba(0,0,0,.35)] backdrop-blur-2xl">خروج <ArrowLeft className="inline h-4 w-4"/></button></div>
