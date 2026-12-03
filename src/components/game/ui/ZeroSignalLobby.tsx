@@ -5,9 +5,10 @@ import { EXPLORATION_EQUIPMENT, type ExplorationEquipmentId } from './EquipmentC
 interface Props {
   onStart: (mode: 'story' | 'open') => void;
   onExit: () => void;
+  onSelectEquipment: (id: ExplorationEquipmentId) => void;
 }
 
-export function ZeroSignalLobby({ onStart, onExit }: Props) {
+export function ZeroSignalLobby({ onStart, onExit, onSelectEquipment }: Props) {
   const [selected, setSelected] = useState<ExplorationEquipmentId>('spectral-scanner');
   const equipment = EXPLORATION_EQUIPMENT.find((item) => item.id === selected)!;
 
@@ -50,7 +51,7 @@ export function ZeroSignalLobby({ onStart, onExit }: Props) {
               {EXPLORATION_EQUIPMENT.map((item) => {
                 const active = selected === item.id;
                 const Icon = item.category === 'recon' ? ScanLine : item.category === 'navigation' ? Compass : Shield;
-                return <button key={item.id} onClick={() => setSelected(item.id)} className={`flex items-center gap-3 border p-3 text-left transition ${active ? 'border-[#c6f432]/55 bg-[#c6f432]/10' : 'border-white/10 bg-white/[.02] hover:bg-white/[.05]'}`}>
+                return <button key={item.id} onClick={() => { setSelected(item.id); onSelectEquipment(item.id); }} className={`flex items-center gap-3 border p-3 text-left transition ${active ? 'border-[#c6f432]/55 bg-[#c6f432]/10' : 'border-white/10 bg-white/[.02] hover:bg-white/[.05]'}`}>
                   <span className="grid h-10 w-10 shrink-0 place-items-center" style={{background: item.accent+'18',color:item.accent}}><Icon size={18}/></span>
                   <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{item.name}</span><span className="mt-1 block text-[11px] leading-5 text-white/45">{item.description}</span></span>
                   <span className="h-2 w-2 rounded-full" style={{background:active?item.accent:'#465057'}}/>
