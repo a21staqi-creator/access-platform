@@ -119,6 +119,7 @@ export async function callWorkersApi<T>(
     const json = (await response.json().catch(() => null)) as {
       data?: T;
       error?: string;
+      reference?: string;
     } | null;
 
     if (!response.ok) {
@@ -126,7 +127,7 @@ export async function callWorkersApi<T>(
         ok: false,
         mode,
         endpoint,
-        error: json?.error ?? `خطای سرور (${response.status})`,
+        error: (json?.error ?? `خطای سرور (${response.status})`) + (json?.reference ? ` کد پیگیری: ${json.reference}` : ''),
       };
     }
 
