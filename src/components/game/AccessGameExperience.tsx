@@ -129,9 +129,10 @@ export function AccessGameExperience() {
     if(!started||!hostRef.current)return;
     const host=hostRef.current, state=game.current;
     const mobile=matchMedia('(pointer:coarse)').matches;
+    const quality=QUALITY_PROFILES[qualityTier];
     let renderer:THREE.WebGLRenderer;
     try{renderer=new THREE.WebGLRenderer({antialias:quality.antialias&&!mobile,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});}catch{return;}
-    const quality=QUALITY_PROFILES[qualityTier];applyQuality(renderer,quality);renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+    applyQuality(renderer,quality);renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
     renderer.domElement.className='absolute inset-0 h-full w-full';renderer.domElement.style.touchAction='none';renderer.domElement.style.userSelect='none';host.appendChild(renderer.domElement);
     const scene=new THREE.Scene();scene.background=new THREE.Color(0x050914);scene.fog=new THREE.FogExp2(0x07101d,qualityTier==='low'?.006:qualityTier==='balanced'?.0045:.0032);
     const camera=new THREE.PerspectiveCamera(66,host.clientWidth/host.clientHeight,.1,quality.viewDistance);
