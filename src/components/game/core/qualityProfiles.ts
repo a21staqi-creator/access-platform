@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { GameQualityProfile, QualityTier } from './gameTypes';
 
 export const QUALITY_PROFILES: Record<QualityTier, GameQualityProfile> = {
