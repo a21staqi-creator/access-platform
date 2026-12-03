@@ -31,7 +31,7 @@ export function VirtualJoystick({ onChange, size = 132 }: Props) {
     onChange(next);
   };
 
-  const release = (event: React.PointerEvent<HTMLDivElement>) => {
+  const release = (event: PointerEvent<HTMLDivElement>) => {
     if (pointer.current !== event.pointerId) return;
     pointer.current = null;
     setValue({ x: 0, y: 0 });
