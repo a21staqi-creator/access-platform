@@ -11,7 +11,7 @@ export const QUALITY_PROFILES: Record<QualityTier, GameQualityProfile> = {
     antialias: false, postProcessing: false, viewDistance: 245, foliageDensity: 0.65,
   },
   high: {
-    tier: 'high', pixelRatioCap: 1.55, shadows: true, shadowMapSize: 1536,
+    tier: 'high', pixelRatioCap: 1.55, shadows: true, shadowMapSize: 2048,
     antialias: true, postProcessing: false, viewDistance: 330, foliageDensity: 1,
   },
 };
