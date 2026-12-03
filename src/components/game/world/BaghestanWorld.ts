@@ -4,8 +4,8 @@ import { createDistrict, disposeDistrict, type DistrictSpec } from './BaghestanD
 /** Loads nearby exploration districts and releases distant geometry. */
 export class BaghestanWorld {
   private readonly loaded = new Map<string, THREE.Group>();
-  private readonly loadRadius = 104;
-  private readonly unloadRadius = 142;
+  private readonly loadRadius = 78;
+  private readonly unloadRadius = 100;
 
   constructor(
     private readonly scene: THREE.Scene,
