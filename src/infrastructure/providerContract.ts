@@ -123,6 +123,7 @@ export interface ProviderAdapter<TDraft = unknown, TResource = unknown> {
 export function validateProviderApplyApproval(
   plan: ProviderPlan,
   approval: ProviderApplyApproval | null | undefined,
+  expectedActorUserId: string,
   now = Date.now(),
 ): ProviderError | null {
   if (!approval) {
@@ -135,7 +136,8 @@ export function validateProviderApplyApproval(
   if (
     approval.planId !== plan.planId ||
     !approval.approvalId.trim() ||
-    !approval.approvedBy.trim() ||
+    !expectedActorUserId.trim() ||
+    approval.approvedBy !== expectedActorUserId ||
     !approval.idempotencyKey.trim() ||
     !Number.isFinite(Date.parse(approval.approvedAt)) ||
     Date.parse(approval.approvedAt) > now ||
@@ -145,13 +147,6 @@ export function validateProviderApplyApproval(
     return {
       code: 'CONFLICT',
       message: 'طرح تغییر منقضی شده یا تأیید با همان طرح مطابقت ندارد.',
-      retryable: false,
-    };
-  }
-  if (approval.approvedBy !== approval.approvedBy.trim()) {
-    return {
-      code: 'APPROVAL_REQUIRED',
-      message: 'شناسه تأییدکننده معتبر نیست.',
       retryable: false,
     };
   }
