@@ -3,7 +3,7 @@
 ## Components
 - Worker entry: `worker/index.ts`
 - D1 binding: `DB`
-- D1 migrations: `migrations/0001_init.sql`, `0002_infrastructure.sql`, `0003_auth_rate_limit.sql`, `0004_service_drafts.sql`
+- D1 migrations: `migrations/0001_init.sql`, `0002_infrastructure.sql`, `0003_auth_rate_limit.sql`, `0004_vpn_service_drafts.sql`
 - Worker config: `wrangler.toml`
 
 The API currently provides health, cookie-session login/me/logout, administrator-only node inventory and node enrollment-token issuance/rotation, plus an authenticated Agent heartbeat endpoint. Public registration intentionally returns 503 until a real email delivery and verification flow is configured.
@@ -81,6 +81,9 @@ Execute this statement using an authenticated operator session and the Wrangler 
 - `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`: D1-backed session authentication.
 - `GET /api/v1/admin/infrastructure`: administrator-only node and detected-engine inventory.
 - `POST /api/v1/admin/nodes`: administrator-only node creation; returns a one-time enrollment token.
+- `GET /api/v1/admin/service-drafts`: list the signed-in administrator’s saved drafts.
+- `POST /api/v1/admin/service-drafts`: validate and persist an idempotent VPN service draft; it does not provision a live VPN account.
+- `POST /api/v1/admin/nodes/:id/rotate-token`: revoke the previous Agent token and issue a one-time replacement.
 - `POST /api/v1/admin/nodes/{nodeId}/rotate-token`: revokes the previous node token and displays a replacement once.
 - `GET/POST /api/v1/admin/service-drafts`: stores and lists non-provisioning Easy Builder drafts with idempotency protection.
 - `POST /api/v1/agent/nodes/{nodeId}/heartbeat`: token-authenticated read-only inventory and metrics submission.
