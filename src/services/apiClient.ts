@@ -40,6 +40,8 @@ export const WORKERS_ENDPOINTS = {
   adminSupport: '/api/v1/admin/support',
   adminNotifications: '/api/v1/admin/notifications',
   adminSettings: '/api/v1/admin/settings',
+  adminInfrastructure: '/api/v1/admin/infrastructure',
+  adminNodes: '/api/v1/admin/nodes',
 } as const;
 
 export const ALLOWED_UPLOAD_MIME_TYPES = [
