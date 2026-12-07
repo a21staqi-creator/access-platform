@@ -12,7 +12,7 @@
 - **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`) with custom obsidian/navy/metallic-silver/neon-lime (`#C6F432`) design tokens
 - **Routing**: `react-router-dom` organized across public pages and workspace dashboards
 - **Typography**: `Vazirmatn` (Persian UI), `Outfit` (Display brand marks), `JetBrains Mono` (Tabular metrics & identifiers)
-- **Future Backend Target**: Cloudflare Workers (`src/services/apiClient.ts`) + Cloudflare D1 (`src/db/schema.sql`)
+- **Backend foundation**: Cloudflare Worker (`worker/index.ts`) + Cloudflare D1 migrations (`migrations/`) + read-only Linux Node Agent (`agent/`)
 
 ---
 
@@ -66,6 +66,21 @@ access-platform/
 ```
 
 ---
+
+## Infrastructure API Foundation
+
+The repository now includes a first executable Worker foundation:
+- Cookie-based login/session lookup/logout using PBKDF2 password verification and a D1-backed session table.
+- Administrator-only node registration and one-time enrollment-token rotation.
+- Read-only Agent heartbeat ingestion with bounded engine inventory and host metrics.
+- D1 migrations for the original application schema, node inventory and login throttling.
+- A visual infrastructure page that requests real inventory from the Worker and reports API failures instead of inventing online state.
+
+The read-only Linux Agent is in `agent/`. It reports installed binaries, allowlisted service state and basic resource metrics. It does not accept remote commands or alter VPN services.
+
+See `docs/ACCESS-API-DEPLOYMENT-RUNBOOK.md` before provisioning or deploying. The Worker is not deployed by a GitHub commit. Replace the D1 database ID and exact frontend origins in `wrangler.toml`, apply migrations, provision the first administrator, configure a same-site API hostname, and deploy explicitly.
+
+Public registration, email verification, password reset, 2FA, payment processing, Telegram bot delivery, provider lifecycle adapters and production subscription creation are not yet complete. Do not treat the platform as production-ready until those modules and security tests are complete.
 
 ## Implemented Scope & Current Status
 
