@@ -38,7 +38,10 @@ const ProjectDetailPage = lazy(() =>
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
-const LimoovpnPage = lazy(() =>\n  import('./pages/LimoovpnPage').then((m) => ({ default: m.LimoovpnPage }))\n);\nconst ProjectRequestPage = lazy(() =>
+const LimoovpnPage = lazy(() =>
+  import('./pages/LimoovpnPage').then((m) => ({ default: m.LimoovpnPage }))
+);
+const ProjectRequestPage = lazy(() =>
   import('./pages/ProjectRequestPage').then((m) => ({ default: m.ProjectRequestPage }))
 );
 const LoginPage = lazy(() =>
