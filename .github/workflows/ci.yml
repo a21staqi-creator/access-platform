@@ -2,7 +2,7 @@ name: ACCESS CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/access-commerce-control-center-v1]
   pull_request:
     branches: [main]
 
@@ -25,6 +25,70 @@ jobs:
 
       - name: Run TypeScript typecheck
         run: npm run lint
+
+      - name: Check Node Agent and bootstrap script syntax
+        run: bash -n scripts/install-readonly-agent.sh && node --check agent/agent.mjs && node --check agent/providers/xray.mjs && node --check agent/providers/sing-box.mjs && node --check scripts/hash-admin-password.mjs && node --check scripts/check-release-config.mjs
+
+      - name: Test read-only provider config validators
+        run: node --test agent/providers/*.test.mjs
+
+      - name: Validate ordered D1 migrations with SQLite
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import sqlite3
+
+          connection = sqlite3.connect(':memory:')
+          connection.execute('PRAGMA foreign_keys = ON')
+          migrations = sorted(pathlib.Path('migrations').glob('*.sql'))
+          if not migrations:
+              raise SystemExit('No D1 migrations found')
+          for migration in migrations:
+              connection.executescript(migration.read_text(encoding='utf-8'))
+          expected = {'users', 'sessions', 'infra_nodes', 'infra_node_credentials',
+                      'infra_engine_inventory', 'infra_node_metrics', 'infra_audit_events',
+                      'auth_login_attempts', 'vpn_service_drafts'}
+          actual = {row[0] for row in connection.execute(
+              "SELECT name FROM sqlite_master WHERE type='table'"
+          )}
+          missing = expected - actual
+          if missing:
+              raise SystemExit(f'Missing tables after migrations: {sorted(missing)}')
+          draft_columns = {row[1] for row in connection.execute('PRAGMA table_info(vpn_service_drafts)')}
+          if 'request_hash' not in draft_columns:
+              raise SystemExit('vpn_service_drafts.request_hash is missing')
+          connection.execute(
+              "INSERT INTO users(id,full_name,email,password_hash) VALUES(?,?,?,?)",
+              ('ci-admin', 'CI Admin', 'ci-admin@example.invalid', 'not-used')
+          )
+          insert_draft = """
+              INSERT INTO vpn_service_drafts(
+                  id,created_by,name,engine_id,traffic_limit_gb,validity_days,
+                  device_limit,idempotency_key,request_hash
+              ) VALUES(?,?,?,?,?,?,?,?,?)
+              ON CONFLICT(created_by,idempotency_key) DO NOTHING
+          """
+          payload = ('draft-a', 'ci-admin', 'CI Draft', 'xray', 100, 30, 2, 'ci-idempotency-key-0001', 'hash-a')
+          connection.execute(insert_draft, payload)
+          connection.execute(insert_draft, ('draft-b', 'ci-admin', 'CI Draft', 'xray', 100, 30, 2, 'ci-idempotency-key-0001', 'hash-a'))
+          stored = connection.execute(
+              'SELECT id,request_hash FROM vpn_service_drafts WHERE created_by=? AND idempotency_key=?',
+              ('ci-admin', 'ci-idempotency-key-0001')
+          ).fetchone()
+          if stored != ('draft-a', 'hash-a'):
+              raise SystemExit(f'Idempotent retry did not return the original draft: {stored}')
+          connection.execute(insert_draft, ('draft-c', 'ci-admin', 'Changed Draft', 'xray', 100, 30, 2, 'ci-idempotency-key-0001', 'hash-b'))
+          changed = connection.execute(
+              'SELECT request_hash FROM vpn_service_drafts WHERE created_by=? AND idempotency_key=?',
+              ('ci-admin', 'ci-idempotency-key-0001')
+          ).fetchone()
+          if changed != ('hash-a',):
+              raise SystemExit('Changed payload unexpectedly replaced the original idempotent draft')
+          violations = connection.execute('PRAGMA foreign_key_check').fetchall()
+          if violations:
+              raise SystemExit(f'Foreign key violations: {violations[:10]}')
+          print(f'Validated {len(migrations)} ordered migrations, {len(expected)} required tables and foreign keys.')
+          PY
 
       - name: Build production bundle
         run: npm run build

@@ -1,6 +1,6 @@
 import type { AdapterExecutionMode, ApiResponse } from '../types/domain';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || 'https://access-platform-api.a21s-taqi.workers.dev';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || '';
 
 export const WORKERS_ENDPOINTS = {
   // Public catalog & intake
@@ -40,6 +40,9 @@ export const WORKERS_ENDPOINTS = {
   adminSupport: '/api/v1/admin/support',
   adminNotifications: '/api/v1/admin/notifications',
   adminSettings: '/api/v1/admin/settings',
+  adminInfrastructure: '/api/v1/admin/infrastructure',
+  adminNodes: '/api/v1/admin/nodes',
+  adminServiceDrafts: '/api/v1/admin/service-drafts',
 } as const;
 
 export const ALLOWED_UPLOAD_MIME_TYPES = [
@@ -135,7 +138,7 @@ export async function callWorkersApi<T>(
       ok: true,
       mode,
       endpoint,
-      data: (json?.data ?? json) as T,
+      data: (json && Object.prototype.hasOwnProperty.call(json, 'data') ? json.data : json) as T,
     };
   } catch (error) {
     // Keep diagnostics useful without ever exposing request bodies or credentials.

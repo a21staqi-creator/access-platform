@@ -12,7 +12,7 @@
 - **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`) with custom obsidian/navy/metallic-silver/neon-lime (`#C6F432`) design tokens
 - **Routing**: `react-router-dom` organized across public pages and workspace dashboards
 - **Typography**: `Vazirmatn` (Persian UI), `Outfit` (Display brand marks), `JetBrains Mono` (Tabular metrics & identifiers)
-- **Future Backend Target**: Cloudflare Workers (`src/services/apiClient.ts`) + Cloudflare D1 (`src/db/schema.sql`)
+- **Backend foundation**: Cloudflare Worker (`worker/index.ts`) + Cloudflare D1 migrations (`migrations/`) + read-only Linux Node Agent (`agent/`) with native, read-only Xray and sing-box config validation
 
 ---
 
@@ -67,6 +67,24 @@ access-platform/
 
 ---
 
+## Public install path (read-only node telemetry)
+
+After the repository is made public and the ACCESS API is deployed, a Linux node can enroll with the interactive installer below. Run it on the target Debian/Ubuntu VPS (Termux users can SSH into the VPS first). The installer requires Node.js 20+, Git and systemd; it creates a dedicated unprivileged service account and stores the one-time token in a root-owned, service-readable file.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/a21staqi-creator/access-platform/main/scripts/install-readonly-agent.sh | sudo bash
+```
+
+The installer prompts for the API URL, node ID and token without echoing the token. Review the script before running it. It installs only the read-only telemetry Agent; it does not install or configure VPN engines, firewall rules, tunnels, or customer connectivity. This command is not a self-hosted installation of the Cloudflare Pages/Workers control plane.
+
+---
+
+## Infrastructure API Foundation
+
+The Worker currently provides cookie-session login/me/logout, admin-only node registration and token rotation, authenticated read-only Agent heartbeats, infrastructure inventory, and persisted Easy Builder drafts. Draft idempotency keys are bound to a normalized payload hash; reusing a key with changed values is rejected. The Linux Agent is read-only: it reports bounded host/engine inventory and metrics and performs native read-only Xray/sing-box configuration checks. It does not install software, accept remote shell commands, or modify VPN services.
+
+**Important production boundary:** Easy Builder saves a draft only. No Xray, sing-box, OpenVPN, WireGuard, or other provider currently has a verified customer provisioning lifecycle in this branch. Engine detection/config validation is not user provisioning. Keep customer provisioning and VPN sales disabled until each provider passes the release gates in [`docs/ACCESS-PRODUCTION-RELEASE-GATE.md`](docs/ACCESS-PRODUCTION-RELEASE-GATE.md).
+
 ## Implemented Scope & Current Status
 
 ### Implemented (Frontend Multi-Page Platform & Backend Contracts)
@@ -78,12 +96,20 @@ access-platform/
 - Canonical Cloudflare D1 schema (`src/db/schema.sql`) covering users, sessions, password resets, email verifications, services, portfolio, projects, milestones, R2 attachments, messages, invoices, payments, support tickets, notifications, preferences, and system settings.
 
 ### Remaining for Production Deployment
-- **Cloudflare Workers Backend**: Implement and deploy the API endpoints listed in `src/services/apiClient.ts` (`WORKERS_ENDPOINTS`).
-- **Cloudflare D1 & R2**: Provision D1 (apply `src/db/schema.sql` via Wrangler migrations) and bind an R2 bucket for verified binary uploads.
-- **Real Server-Side Auth**: Implement password hashing (Argon2/scrypt/PBKDF2) and `HttpOnly` session cookies on Cloudflare Workers (the current frontend intentionally avoids fake production auth tokens and never persists tokens in `localStorage`).
-- **Environment Binding**: Set `VITE_API_BASE_URL` in your deployment environment to point the frontend adapter to your live Workers domain.
+- **Remaining backend integration**: Several frontend customer/admin workflows still use preview or domain-store behavior and are not backed by production API endpoints.
+- **Cloudflare D1 & R2**: Provision and bind only the services required by the deployed features; verify upload validation and access policies before enabling customer uploads.
+- **Auth hardening**: The Worker has a basic PBKDF2/session foundation, but production security review, email verification, password reset, MFA and end-to-end RBAC verification remain release blockers.
+- **Environment binding**: Set `VITE_API_BASE_URL` to the deployed HTTPS Worker origin and pass the release preflight.
 
 ---
+
+## Installation & Release
+
+See [`docs/ACCESS-INSTALLATION-AND-RELEASE-RUNBOOK.md`](docs/ACCESS-INSTALLATION-AND-RELEASE-RUNBOOK.md) for the deployment sequence for Cloudflare Pages, Workers, D1 and the read-only Linux Agent. It includes prerequisites, migrations, secret handling, node enrollment, release gates and rollback.
+
+## Production Release Preflight
+
+Before publishing the web/API shell, configure the real D1 database ID and exact HTTPS origins in `wrangler.toml`, then set `VITE_API_BASE_URL` to the deployed Worker origin. Run `VITE_API_BASE_URL=https://api.example.com npm run check:release` with your actual API origin. The check fails closed while required deployment values are placeholders. It does not deploy the Worker or certify VPN provider lifecycle readiness. See [`docs/ACCESS-PRODUCTION-RELEASE-GATE.md`](docs/ACCESS-PRODUCTION-RELEASE-GATE.md).
 
 ## Local Development
 
