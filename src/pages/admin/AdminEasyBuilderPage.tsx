@@ -138,7 +138,7 @@ export function AdminEasyBuilderPage() {
   const summary = useMemo(() => [
     { label: 'نام سرویس', value: serviceName.trim() || '—' },
     { label: 'هسته انتخابی', value: selectedEngine.name },
-    { label: 'وضعیت هسته', value: engine === 'auto' ? 'فقط انتخاب پیشنهادی؛ بدون تخصیص خودکار' : getEngineReadiness(engine).ready ? 'شناسایی و اعتبارسنجی شده؛ بدون امکان Provision' : 'هنوز روی نود تأیید نشده' },
+    { label: 'وضعیت هسته', value: engine === 'auto' ? 'فقط انتخاب پیشنهادی؛ بدون تخصیص خودکار' : getEngineReadiness(engine).ready ? 'پیکربندی معتبر؛ بدون امکان Provision' : getEngineReadiness(engine).detected ? 'نرم‌افزار شناسایی شده؛ آداپتور مدیریت آماده نیست' : 'روی نود آنلاین تأیید نشده' },
     { label: 'حجم ترافیک', value: `${volume} گیگابایت` },
     { label: 'مدت اعتبار', value: `${days} روز` },
     { label: 'تعداد دستگاه', value: `${devices} دستگاه` },
