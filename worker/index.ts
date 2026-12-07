@@ -357,7 +357,7 @@ async function handleVpnWebOrder(request: Request, env: Env, path: string): Prom
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: env.BOT_ADMIN_CHAT_ID, text: message, parse_mode: 'HTML', disable_web_page_preview: true }),
   });
-  const telegramResult = await telegramResponse.json<{ ok?: boolean }>().catch(() => ({}));
+  const telegramResult = await telegramResponse.json().catch(() => ({})) as { ok?: boolean };
   if (!telegramResponse.ok || !telegramResult.ok) {
     return json({ error: 'ارسال سفارش به ربات ناموفق بود. لطفاً دوباره تلاش کنید.' }, 502);
   }
@@ -383,19 +383,24 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     let response: Response;
     try {
-      const vpnOrderResponse = await handleVpnWebOrder(request, env, url.pathname);\n      if (vpnOrderResponse) {\n        response = vpnOrderResponse;\n      } else {\n      const authResponse = await handleAuth(request, env, url.pathname);
-      if (authResponse) {
-        response = authResponse;
+      const vpnOrderResponse = await handleVpnWebOrder(request, env, url.pathname);
+      if (vpnOrderResponse) {
+        response = vpnOrderResponse;
       } else {
-        const heartbeat = url.pathname.match(/^\/api\/v1\/agent\/nodes\/([a-f0-9-]+)\/heartbeat$/i);
-        if (heartbeat && request.method === 'POST') {
-          response = await handleHeartbeat(request, env, heartbeat[1]);
-        } else if (url.pathname.startsWith('/api/v1/admin/')) {
-          response = await handleAdmin(request, env, url.pathname);
-        } else if (url.pathname === '/health' && request.method === 'GET') {
-          response = json({ data: { service: 'ACCESS Infrastructure API', status: 'ok' } });
+        const authResponse = await handleAuth(request, env, url.pathname);
+        if (authResponse) {
+          response = authResponse;
         } else {
-          response = json({ error: 'مسیر پیدا نشد.' }, 404);
+          const heartbeat = url.pathname.match(/^\/api\/v1\/agent\/nodes\/([a-f0-9-]+)\/heartbeat$/i);
+          if (heartbeat && request.method === 'POST') {
+            response = await handleHeartbeat(request, env, heartbeat[1]);
+          } else if (url.pathname.startsWith('/api/v1/admin/')) {
+            response = await handleAdmin(request, env, url.pathname);
+          } else if (url.pathname === '/health' && request.method === 'GET') {
+            response = json({ data: { service: 'ACCESS Infrastructure API', status: 'ok' } });
+          } else {
+            response = json({ error: 'مسیر پیدا نشد.' }, 404);
+          }
         }
       }
     } catch {
