@@ -364,7 +364,7 @@ async function handleVpnWebOrder(request: Request, env: Env, path: string): Prom
     const sent = await fetch('https://api.telegram.org/bot'+env.BOT_TOKEN+'/sendPhoto', { method: 'POST', body: data });
     const result = await sent.json().catch(() => ({})) as {ok?:boolean};
     if (!sent.ok || !result.ok) return json({ error: 'ارسال رسید به تلگرام ناموفق بود؛ دوباره تلاش کنید.' }, 502);
-    await env.DB.prepare(\"UPDATE limoovpn_orders SET status='awaiting_review',updated_at=datetime('now') WHERE id=?\").bind(order.id).run();
+    await env.DB.prepare("UPDATE limoovpn_orders SET status='awaiting_review',updated_at=datetime('now') WHERE id=?").bind(order.id).run();
     return json({ data: { status: 'awaiting_review', message: 'رسید برای مدیر ارسال شد و در انتظار بررسی است.' } });
   }
   const statusMatch = path.match(/^\/api\/v1\/vpn\/orders\/([A-Z0-9]+)$/);
@@ -392,10 +392,10 @@ async function handleVpnWebOrder(request: Request, env: Env, path: string): Prom
     if (!order) return json({error:'لینک بررسی نامعتبر است.'},404);
     if (order.status !== 'awaiting_review') return json({error:'این سفارش قبلاً بررسی شده است.'},409);
     if (decision === 'approve') {
-      await env.DB.prepare(\"UPDATE limoovpn_orders SET status='approved',delivery_started_at=datetime('now'),updated_at=datetime('now') WHERE id=?\").bind(order.id).run();
+      await env.DB.prepare("UPDATE limoovpn_orders SET status='approved',delivery_started_at=datetime('now'),updated_at=datetime('now') WHERE id=?").bind(order.id).run();
       return json({data:{message:'پرداخت تأیید شد؛ تایمر ۱۰ دقیقه‌ای تحویل شروع شد.'}});
     }
-    await env.DB.prepare(\"UPDATE limoovpn_orders SET status='rejected',updated_at=datetime('now') WHERE id=?\").bind(order.id).run();
+    await env.DB.prepare("UPDATE limoovpn_orders SET status='rejected',updated_at=datetime('now') WHERE id=?").bind(order.id).run();
     return json({data:{message:'رسید رد شد؛ مشتری می‌تواند رسید معتبر دیگری ارسال کند.'}});
   }
   return null;
