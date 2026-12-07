@@ -1,5 +1,6 @@
 import { Activity, Boxes, CircleHelp, Cpu, LockKeyhole, Network, Server, ShieldCheck, Waves } from 'lucide-react';
 import { AdminShell } from './AdminShell';
+import { InfrastructureLivePanel } from './InfrastructureLivePanel';
 import { engineCatalog, type EngineLifecycle } from '../../infrastructure/engineCatalog';
 
 const lifecycleMeta: Record<EngineLifecycle, { label: string; tone: string; description: string }> = {
@@ -86,6 +87,8 @@ export function AdminInfrastructurePage() {
             ))}
           </div>
         </section>
+
+        <InfrastructureLivePanel />
 
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
