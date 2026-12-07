@@ -46,6 +46,12 @@ export function AdminEasyBuilderPage() {
     { label: 'تعداد دستگاه', value: `${devices} دستگاه` },
   ], [serviceName, selectedEngine.name, volume, days, devices]);
 
+  function resetDraft() {
+    setIdempotencyKey('');
+    setDraftId('');
+    setDraftMessage('');
+  }
+
   function choosePreset(id: string) {
     setPreset(id);
     const item = presets.find((entry) => entry.id === id);
@@ -105,7 +111,7 @@ export function AdminEasyBuilderPage() {
               <div className="mb-5 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C6F432]/[0.08] text-[#C6F432]"><Layers3 className="h-4 w-4" /></span><div><h2 className="text-sm font-bold text-white">۱. انتخاب هسته</h2><p className="mt-1 text-[10px] text-[#8793A5]">اگر مطمئن نیستی، انتخاب هوشمند را بگذار.</p></div></div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {engineOptions.map((item) => (
-                  <button key={item.id} type="button" onClick={() => { setEngine(item.id); setReview(false); }} className={`rounded-xl border p-3 text-right transition-all ${engine === item.id ? 'border-[#C6F432]/45 bg-[#C6F432]/[0.07] shadow-[inset_0_0_25px_rgba(198,244,50,.035)]' : 'border-white/[0.08] bg-black/15 hover:border-white/20'}`}>
+                  <button key={item.id} type="button" onClick={() => { setEngine(item.id); setReview(false); resetDraft(); }} className={`rounded-xl border p-3 text-right transition-all ${engine === item.id ? 'border-[#C6F432]/45 bg-[#C6F432]/[0.07] shadow-[inset_0_0_25px_rgba(198,244,50,.035)]' : 'border-white/[0.08] bg-black/15 hover:border-white/20'}`}>
                     <span className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-[#F1F5F9]">{item.name}</span>{engine === item.id ? <Check className="h-4 w-4 text-[#C6F432]" /> : <span className="rounded-full bg-white/[0.05] px-2 py-1 text-[9px] text-[#9AA5B5]">{item.tag}</span>}</span>
                     <span className="mt-1 block text-[10px] leading-5 text-[#8491A4]">{item.detail}</span>
                   </button>
@@ -117,23 +123,23 @@ export function AdminEasyBuilderPage() {
               <div className="mb-5 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C6F432]/[0.08] text-[#C6F432]"><Gauge className="h-4 w-4" /></span><div><h2 className="text-sm font-bold text-white">۲. تعریف اشتراک</h2><p className="mt-1 text-[10px] text-[#8793A5]">از یک الگوی آماده شروع کن یا مقدارها را تغییر بده.</p></div></div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {presets.map((item) => (
-                  <button key={item.id} type="button" onClick={() => { choosePreset(item.id); setReview(false); }} className={`rounded-xl border p-3 text-right transition-colors ${preset === item.id ? 'border-[#C6F432]/40 bg-[#C6F432]/[0.06]' : 'border-white/[0.08] bg-black/15 hover:border-white/20'}`}>
+                  <button key={item.id} type="button" onClick={() => { choosePreset(item.id); setReview(false); resetDraft(); }} className={`rounded-xl border p-3 text-right transition-colors ${preset === item.id ? 'border-[#C6F432]/40 bg-[#C6F432]/[0.06]' : 'border-white/[0.08] bg-black/15 hover:border-white/20'}`}>
                     <span className="block text-xs font-bold text-[#F1F5F9]">{item.title}</span><span className="mt-1 block text-[9px] text-[#8995A7]">{item.description}</span>
                   </button>
                 ))}
               </div>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <label className="space-y-2 text-xs text-[#AEB8C7] sm:col-span-2">نام سرویس
-                  <input value={serviceName} onChange={(e) => { setServiceName(e.target.value); setReview(false); }} maxLength={60} className="h-11 w-full rounded-xl border border-white/10 bg-[#05080E] px-3 text-sm text-white outline-none focus:border-[#C6F432]/50" placeholder="مثلاً اشتراک ویژه" />
+                  <input value={serviceName} onChange={(e) => { setServiceName(e.target.value); setReview(false); resetDraft(); }} maxLength={60} className="h-11 w-full rounded-xl border border-white/10 bg-[#05080E] px-3 text-sm text-white outline-none focus:border-[#C6F432]/50" placeholder="مثلاً اشتراک ویژه" />
                 </label>
                 <label className="space-y-2 text-xs text-[#AEB8C7]">حجم ترافیک (GB)
-                  <input type="number" min={1} max={10000} value={volume} onChange={(e) => { setPreset('custom'); setVolume(Number(e.target.value)); setReview(false); }} className="h-11 w-full rounded-xl border border-white/10 bg-[#05080E] px-3 text-sm text-white outline-none focus:border-[#C6F432]/50" />
+                  <input type="number" min={1} max={10000} value={volume} onChange={(e) => { setPreset('custom'); setVolume(Number(e.target.value)); setReview(false); resetDraft(); }} className="h-11 w-full rounded-xl border border-white/10 bg-[#05080E] px-3 text-sm text-white outline-none focus:border-[#C6F432]/50" />
                 </label>
                 <label className="space-y-2 text-xs text-[#AEB8C7]">اعتبار (روز)
-                  <input type="number" min={1} max={3650} value={days} onChange={(e) => { setPreset('custom'); setDays(Number(e.target.value)); setReview(false); }} className="h-11 w-full rounded-xl border border-white/10 bg-[#05080E] px-3 text-sm text-white outline-none focus:border-[#C6F432]/50" />
+                  <input type="number" min={1} max={3650} value={days} onChange={(e) => { setPreset('custom'); setDays(Number(e.target.value)); setReview(false); resetDraft(); }} className="h-11 w-full rounded-xl border border-white/10 bg-[#05080E] px-3 text-sm text-white outline-none focus:border-[#C6F432]/50" />
                 </label>
                 <label className="space-y-2 text-xs text-[#AEB8C7] sm:col-span-2">تعداد دستگاه مجاز
-                  <input type="number" min={1} max={20} value={devices} onChange={(e) => { setPreset('custom'); setDevices(Number(e.target.value)); setReview(false); }} className="h-11 w-full rounded-xl border border-white/10 bg-[#05080E] px-3 text-sm text-white outline-none focus:border-[#C6F432]/50" />
+                  <input type="number" min={1} max={20} value={devices} onChange={(e) => { setPreset('custom'); setDevices(Number(e.target.value)); setReview(false); resetDraft(); }} className="h-11 w-full rounded-xl border border-white/10 bg-[#05080E] px-3 text-sm text-white outline-none focus:border-[#C6F432]/50" />
                 </label>
               </div>
             </section>
