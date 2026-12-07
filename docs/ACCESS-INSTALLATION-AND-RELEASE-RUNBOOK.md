@@ -77,17 +77,24 @@ Publish the generated `dist/` directory to the intended Cloudflare Pages project
 
 ## 6. Enroll a Linux node for read-only telemetry
 
-The Agent currently reports bounded host metrics and engine detection/config-validation status. It does not install engines, edit service configuration, restart daemons, or accept remote commands.
+The Agent reports bounded host metrics and engine detection/config-validation status. It does not install engines, edit service configuration, restart daemons, accept remote commands, or provision customer connectivity.
 
-1. Create a node from the authenticated ACCESS admin UI.
-2. Copy the one-time enrollment token directly into the node's root-only environment file.
-3. Install Node.js 20+ from your operating-system vendor's trusted repository.
-4. Copy the reviewed `agent/` directory to `/opt/access-agent`.
-5. Create `/etc/access-agent/access-agent.env` with `ACCESS_API_URL`, `ACCESS_NODE_ID`, and `ACCESS_AGENT_TOKEN`.
-6. Restrict the directory and file to root; use the supplied `agent/access-agent.service.example` as a starting point.
-7. Enable the service only after reviewing its unit restrictions and verifying outbound HTTPS connectivity.
+Prerequisites on the target VPS: Debian/Ubuntu, Node.js 20+, Git and systemd. Create the node in the authenticated ACCESS admin UI first and keep its one-time enrollment token ready. From Termux, connect to the VPS over SSH and run the following command there (the repository must be public for the raw GitHub URL to work):
 
-Do not paste enrollment tokens into shell commands, shell history, support tickets, or chat. Rotate a token immediately if it may have been exposed.
+```bash
+curl -fsSL https://raw.githubusercontent.com/a21staqi-creator/access-platform/main/scripts/install-readonly-agent.sh | sudo bash
+```
+
+The installer asks for the HTTPS API URL, node ID and one-time token; token input is hidden. It creates a dedicated unprivileged `access-agent` system account, installs the reviewed Agent files under `/opt/access-agent`, stores credentials in `/etc/access-agent/access-agent.env` with restricted permissions, and enables a hardened systemd unit. It refuses to overwrite an existing credentials file unless explicitly forced.
+
+Check service status and logs:
+
+```bash
+systemctl status access-agent --no-pager
+journalctl -u access-agent -n 50 --no-pager
+```
+
+Review the installer before executing it. Do not paste enrollment tokens into shell commands, shell history, support tickets or chat. Rotate a token immediately if it may have been exposed. This is a node-agent installer, not a one-command self-hosted installation of the Cloudflare Pages/Workers control plane.
 
 ## 7. Mandatory release checks
 
