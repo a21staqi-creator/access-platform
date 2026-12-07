@@ -69,18 +69,7 @@ access-platform/
 
 ## Infrastructure API Foundation
 
-The repository now includes a first executable Worker foundation:
-- Cookie-based login/session lookup/logout using PBKDF2 password verification and a D1-backed session table.
-- Administrator-only node registration and one-time enrollment-token rotation.
-- Read-only Agent heartbeat ingestion with bounded engine inventory and host metrics.
-- D1 migrations for the application schema, node inventory, login throttling and persisted Easy Builder drafts.
-- A visual infrastructure page that requests real inventory from the Worker and reports API failures instead of inventing online state.
-
-The read-only Linux Agent is in `agent/`. It reports installed binaries, allowlisted service state and basic resource metrics. It does not accept remote commands or alter VPN services.
-
-See `docs/ACCESS-API-DEPLOYMENT-RUNBOOK.md` before provisioning or deploying. The Worker is not deployed by a GitHub commit. Replace the D1 database ID and exact frontend origins in `wrangler.toml`, apply migrations, provision the first administrator, configure a same-site API hostname, and deploy explicitly.
-
-Public registration, email verification, password reset, 2FA, payment processing, Telegram bot delivery, provider lifecycle adapters and production subscription creation are not yet complete. Do not treat the platform as production-ready until those modules and security tests are complete.
+The Worker now provides cookie-session login/me/logout, admin-only node registration and token rotation, authenticated read-only Agent heartbeats, live infrastructure inventory, and persisted idempotent Easy Builder drafts. The Easy Builder stores a draft in D1; it does not yet provision a live VPN service or client configuration.
 
 ## Implemented Scope & Current Status
 
