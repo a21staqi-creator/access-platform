@@ -1,0 +1,87 @@
+# ACCESS API Worker — Deployment & Security Runbook
+
+## Components
+- Worker entry: `worker/index.ts`
+- D1 binding: `DB`
+- D1 migrations: `migrations/0001_init.sql`, `0002_infrastructure.sql`, `0003_auth_rate_limit.sql`
+- Worker config: `wrangler.toml`
+
+The API currently provides health, cookie-session login/me/logout, administrator-only node inventory and node enrollment-token issuance/rotation, plus an authenticated Agent heartbeat endpoint. Public registration intentionally returns 503 until a real email delivery and verification flow is configured.
+
+## Before deployment
+1. Create a Cloudflare D1 database named `access-platform-db`.
+2. Replace the placeholder `database_id` in `wrangler.toml` with the database ID from Cloudflare.
+3. Set `FRONTEND_ORIGINS` to the exact deployed Pages/custom-domain origins (comma-separated, no wildcard).
+4. Ensure the frontend uses an API hostname under the same registrable site as the frontend where possible. Cross-site cookie restrictions can block session cookies on default `workers.dev` domains.
+5. Review the initial schema and take a backup if attaching to an existing database.
+
+## Apply migrations
+```bash
+npx wrangler d1 migrations apply access-platform-db --remote
+``
+
+For a new database, this applies the canonical base schema before the infrastructure and rate-limit tables. Do not apply the base schema to a database that already contains these tables without reviewing migration history first.
+
+## Local validation
+```bash
+npx wrangler dev --config wrangler.toml
+npm run lint
+npm run build
+``
+
+## Deploy
+```bash
+npx wrangler deploy --config wrangler.toml
+``
+
+Deployment requires an authenticated Cloudflare account and the correct D1 database ID. This repository change does not deploy or mutate any VPS.
+
+## Authentication
+- Admin API uses the `HttpOnly; Secure; SameSite=None` `access_session` cookie and validates its SHA-256 token hash against D1.
+- Password hashes use `pbkdf2$iterations$base64-salt$base64-derived-key` with SHA-256. Password verification accepts 100,000–600,000 iterations.
+- Login attempts are throttled per email + source IP.
+- The first administrator must be provisioned out-of-band by a trusted operator. Never promote a public registration to administrator.
+- Registration is deliberately disabled until email verification delivery exists. Password reset and 2FA are not implemented yet.
+- Use a same-site custom API domain for reliable browser cookie behavior; test CORS and cookies in the real deployed browser.
+
+## Node enrollment and heartbeat contract
+1. An authenticated administrator creates a node with `POST /api/v1/admin/nodes`.
+2. The API returns a random enrollment token exactly once. Store it as a server-side Agent secret; never commit it or put it in a frontend variable.
+3. Agent sends `POST /api/v1/agent/nodes/{nodeId}/heartbeat` with `Authorization: Bearer <token>`.
+4. The JSON body contains hostname, OS name, Agent version, detected engine records and bounded resource metrics.
+5. Only inventory and telemetry are accepted. There is no remote shell, install, restart, firewall or configuration mutation endpoint.
+
+Example heartbeat body:
+```json
+{
+  "hostname": "node-01",
+  "osName": "Ubuntu",
+  "agentVersion": "0.1.0",
+  "engines": [
+    {
+      "engineId": "xray",
+      "implementation": "Xray-core",
+      "version": "reported-version",
+      "state": "running",
+      "capabilities": ["reported-capability"]
+    }
+  ],
+  "metrics": {
+    "cpuPercent": 12.5,
+    "memoryUsedBytes": 400000000,
+    "memoryTotalBytes": 2000000000,
+    "diskUsedBytes": 10000000000,
+    "diskTotalBytes": 40000000000,
+    "uptimeSeconds": 86400
+  }
+}
+```
+
+The example is a contract illustration, not evidence that an engine is installed. Agent implementation, signed update distribution, service supervision, deployment hardening, monitoring retention and security review remain required before production use.
+
+## Current limitations
+- No Agent binary/service is included yet.
+- Node status becomes stale/offline based on heartbeat age; metrics retention/cleanup still needs a scheduled job.
+- Provider adapters and actual subscription lifecycle operations are not implemented.
+- No payment provider, Telegram bot secret vault, registration email delivery or password-reset mailer is configured.
+- The API has not been deployed or tested against a live D1 database in this change.
