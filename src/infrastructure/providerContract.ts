@@ -82,10 +82,12 @@ export interface ProviderPlan {
   readonly warnings: readonly string[];
   readonly expiresAt: string;
   readonly expectedProviderVersion: string;
+  /** SHA-256 of the canonical, server-generated plan payload. */
+  readonly fingerprint: string;
 }
 
 export interface ProviderApplyApproval {
-  /** Must be created and verified by the ACCESS server, never trusted from UI text. */
+  /** Must be loaded from ACCESS approval storage and verified server-side, never trusted from UI text. */
   readonly approvalId: string;
   readonly approvedBy: string;
   readonly approvedAt: string;
@@ -118,6 +120,8 @@ export interface ProviderAdapter<TDraft = unknown, TResource = unknown> {
 
 /**
  * Fail closed: the API must call this before dispatching a mutating operation.
+ * This structural check is not a substitute for loading approvalId from D1 and
+ * verifying its stored actor, plan fingerprint, expiry and one-time-use state.
  * Approval must match the exact, unexpired plan and carry a unique idempotency key.
  */
 export function validateProviderApplyApproval(
@@ -135,6 +139,7 @@ export function validateProviderApplyApproval(
   }
   if (
     approval.planId !== plan.planId ||
+    !plan.fingerprint.trim() ||
     !approval.approvalId.trim() ||
     !expectedActorUserId.trim() ||
     approval.approvedBy !== expectedActorUserId ||
