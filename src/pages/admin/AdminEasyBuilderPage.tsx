@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, CircleHelp, Clock3, Gauge, Layers3, LockKeyhole, PackagePlus, Server, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, CircleHelp, Clock3, Gauge, Layers3, LockKeyhole, PackagePlus, Server, ShieldCheck, Sparkles } from 'lucide-react';
 import { AdminShell } from './AdminShell';
 
 const engineOptions = [
@@ -27,7 +27,6 @@ export function AdminEasyBuilderPage() {
   const [devices, setDevices] = useState(2);
   const [review, setReview] = useState(false);
 
-  const selectedPreset = presets.find((item) => item.id === preset) ?? presets[1];
   const selectedEngine = engineOptions.find((item) => item.id === engine) ?? engineOptions[0];
   const canPreview = serviceName.trim().length > 1 && volume > 0 && days > 0 && devices > 0;
   const summary = useMemo(() => [
