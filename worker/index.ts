@@ -95,7 +95,7 @@ async function handleAuth(request: Request, env: Env, path: string): Promise<Res
 function corsHeaders(request: Request, env: Env): Headers {
   const origin = request.headers.get('Origin') ?? '';
   const allowed = env.FRONTEND_ORIGINS.split(',').map((item) => item.trim()).filter(Boolean);
-  const headers = new Headers({ 'Vary': 'Origin', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Max-Age': '86400' });
+  const headers = new Headers({ 'Vary': 'Origin', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Authorization,X-Requested-With,Accept', 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Max-Age': '86400' });
   if (allowed.includes(origin)) headers.set('Access-Control-Allow-Origin', origin);
   return headers;
 }
@@ -255,7 +255,7 @@ export default {
     await env.DB.prepare("UPDATE users SET last_active_at=datetime('now') WHERE id=?").bind(user!.id).run();
     return json({data:{user:{id:user!.id,fullName:user!.full_name,organization:user!.organization,email:user!.email,phone:user!.phone,role:user!.role,emailVerified:Boolean(user!.email_verified),status:user!.status,twoFactorEnabled:Boolean(user!.two_factor_enabled),createdAt:user!.created_at,lastActiveAt:user!.last_active_at},mode:'workers-session',sessionId,expiresAt:expires}},200,{ 'Set-Cookie':`access_session=${sessionToken}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=604800` });
   }
-  if(path==='/api/v1/auth/register' && request.method==='POST') return json({error:'ثبت‌نام تا زمان راه‌اندازی ارسال ایمیل و تأیید حساب غیرفعال است.'},503);
+  if (['/api/v1/auth/register','/api/v1/auth/forgot-password','/api/v1/auth/reset-password','/api/v1/auth/verify-email'].includes(path) && request.method==='POST') return json({error:'این قابلیت تا زمان راه‌اندازی امن سرویس ایمیل و گردش تأیید حساب فعال نیست.'},503);
   return null;
 }
 
