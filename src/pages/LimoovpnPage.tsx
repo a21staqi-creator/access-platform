@@ -25,6 +25,8 @@ const PLANS: Plan[] = [
   { id: 'vpn400', gb: 400, price: 1280000 },
 ];
 const API = 'https://access-platform-api.a21s-taqi.workers.dev';
+const ORDER_STORAGE_KEY = 'access_limoovpn_active_order_v1';
+function saveActiveOrder(order: CreatedOrder) { try { localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(order)); window.dispatchEvent(new Event('limoovpn-order-updated')); } catch { /* storage may be unavailable */ } }
 const money = (n: number) => new Intl.NumberFormat('fa-IR').format(n);
 const statusText: Record<string, string> = {
   awaiting_receipt: 'در انتظار بارگذاری رسید',
@@ -49,6 +51,30 @@ export function LimoovpnPage() {
   const [message, setMessage] = useState('');
   const [copied, setCopied] = useState('');
   const chosen = useMemo(() => PLANS.find((plan) => plan.id === selected), [selected]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(ORDER_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as CreatedOrder;
+        if (saved?.orderId && saved?.customerToken) setCreated(saved);
+      }
+    } catch { /* ignore invalid local order cache */ }
+    const syncOrder = () => {
+      try {
+        const raw = localStorage.getItem(ORDER_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw) as CreatedOrder;
+        if (saved?.orderId && saved?.customerToken) setCreated(saved);
+      } catch { /* ignore invalid local order cache */ }
+    };
+    window.addEventListener('storage', syncOrder);
+    window.addEventListener('limoovpn-order-updated', syncOrder);
+    return () => {
+      window.removeEventListener('storage', syncOrder);
+      window.removeEventListener('limoovpn-order-updated', syncOrder);
+    };
+  }, []);
 
   useEffect(() => {
     if (!created) return;
@@ -84,6 +110,7 @@ export function LimoovpnPage() {
       body: { planId: chosen.id, fullName, telegramUsername: username, phone, note },
     });
     if (response.ok && response.data) {
+      saveActiveOrder(response.data);
       setCreated(response.data);
       setStatus({
         orderId: response.data.orderId,
@@ -259,7 +286,7 @@ export function LimoovpnPage() {
                 <p className="mt-2 text-sm font-bold text-[#C6F432]">{statusText[status?.status || ''] || 'در حال دریافت وضعیت…'}</p>
                 {status?.status === 'awaiting_review' && <p className="mt-2 text-xs leading-6 text-[#9CA6B8]">رسید به دست مدیر رسیده است. پس از بررسی، نتیجه همین‌جا نمایش داده می‌شود.</p>}
                 {status?.status === 'rejected' && <div className="mt-3 rounded-xl border border-red-400/20 bg-red-400/[0.06] p-3"><p className="text-xs font-bold text-red-300">توضیح مدیر</p><p className="mt-2 text-xs leading-6 text-[#D4A6A6]">{status.rejectReason || 'رسید تأیید نشد؛ لطفاً تصویر واضح و صحیح را دوباره ارسال کن.'}</p></div>}
-                {status?.status === 'approved' && <div className="mt-4 rounded-xl bg-[#C6F432]/10 p-4"><p className="text-xs text-[#AEB8C8]">زمان باقی‌مانده تا نمایش کانفیگ</p><p className="mt-2 text-3xl font-black tabular-nums text-[#C6F432]">{remaining === null ? '۱۰:۰۰' : String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0')}</p><p className="mt-2 text-[10px] leading-5 text-[#9CA6B8]">مدیر کانفیگ را ثبت کرده است؛ با پایان شمارش، لینک در همین صفحه نمایش داده می‌شود.</p></div>}
+                {status?.status === 'approved' && <div className="mt-4 rounded-xl bg-[#C6F432]/10 p-4"><p className="text-xs text-[#AEB8C8]">زمان باقی‌مانده تا نمایش کانفیگ</p><p className="mt-2 text-3xl font-black tabular-nums text-[#C6F432]">{remaining === null ? '۱۰:۰۰' : String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0')}</p><p className="mt-2 text-[10px] leading-5 text-[#9CA6B8]">این زمان از لحظه تأیید رسید محاسبه می‌شود؛ اگر کانفیگ زودتر آماده شود، مدیر آن را فوری ارسال می‌کند و منتظر پایان تایمر نمی‌ماند.</p></div>}
                 {isDelivered && status?.configLink && <div className="mt-5 rounded-2xl border border-[#C6F432]/30 bg-[#C6F432]/[0.06] p-4">
                   <div className="flex items-center gap-2 text-[#C6F432]"><PackageCheck className="h-5 w-5" /><strong className="text-sm">کانفیگ شما آماده است</strong></div>
                   <p className="mt-2 text-xs leading-6 text-[#AEB8C8]">لینک اختصاصی سفارش در ادامه قرار دارد. آن را کپی کن و داخل برنامه اتصال خود وارد کن.</p>
@@ -286,7 +313,7 @@ export function LimoovpnPage() {
 
             {message && <p className="rounded-xl border border-[#C6F432]/20 bg-[#C6F432]/[0.06] p-4 text-sm text-[#C6F432]">{message}</p>}
             {error && <p role="alert" className="rounded-xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-300">{error}</p>}
-            <p className="text-center text-[10px] text-[#687386]">این صفحه را برای پیگیری سفارش باز نگه دار؛ وضعیت هر ۴ ثانیه به‌روزرسانی می‌شود.</p>
+            <p className="text-center text-[10px] text-[#687386]">لازم نیست این صفحه را باز نگه داری؛ سفارش در مرورگر ذخیره می‌شود و با برگشتن به سایت دوباره قابل پیگیری است.</p>
           </div>
         )}
       </section>
