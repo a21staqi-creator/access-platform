@@ -1,4 +1,4 @@
-import { Activity, Boxes, CircleHelp, Cpu, LockKeyhole, Network, Server, ShieldCheck, Waves } from 'lucide-react';
+import { Activity, Boxes, CircleHelp, Cpu, ExternalLink, LockKeyhole, Network, Server, ShieldCheck, Waves } from 'lucide-react';
 import { AdminShell } from './AdminShell';
 import { InfrastructureLivePanel } from './InfrastructureLivePanel';
 import { engineCatalog, type EngineLifecycle } from '../../infrastructure/engineCatalog';
@@ -14,6 +14,17 @@ const categories = [
   { title: 'VPNهای مستقل و تونل‌ها', subtitle: 'Standalone VPN systems', ids: ['openvpn', 'wireguard', 'ipsec', 'openconnect'], icon: ShieldCheck },
   { title: 'پروتکل‌ها و پیاده‌سازی‌های تکمیلی', subtitle: 'Additional transports', ids: ['shadowsocks', 'hysteria2', 'tuic'], icon: Waves },
 ];
+
+function getExternalPanelUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
 
 function InfrastructureVisual() {
   return (
@@ -48,6 +59,7 @@ export function AdminInfrastructurePage() {
   const planned = engineCatalog.filter((engine) => engine.lifecycle === 'planned').length;
   const developing = engineCatalog.filter((engine) => engine.lifecycle === 'adapter-development').length;
   const verified = engineCatalog.filter((engine) => engine.lifecycle === 'supported').length;
+  const pasarguardPanelUrl = getExternalPanelUrl(import.meta.env.VITE_PASARGUARD_PANEL_URL);
 
   return (
     <AdminShell breadcrumbCurrent="زیرساخت و هسته‌ها">
@@ -89,6 +101,38 @@ export function AdminInfrastructurePage() {
         </section>
 
         <InfrastructureLivePanel />
+
+        <section className="flex flex-col gap-4 rounded-2xl border border-white/[0.09] bg-[#0A101A]/90 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300/20 bg-amber-300/[0.06] text-amber-200">
+              <ExternalLink className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-white">پنل خارجی متصل به زیرساخت</h2>
+              <p className="mt-1 max-w-2xl text-xs leading-6 text-[#98A4B5]">
+                میان‌بُر امن برای بازکردن پنل موجود در تب جداگانه. مدیریت سرویس‌ها همچنان در پنل اصلی انجام می‌شود؛
+                این پیوند به‌معنای اتصال API یا همگام‌سازی اطلاعات نیست.
+              </p>
+              <p className="mt-2 text-[10px] text-amber-200/90">
+                {pasarguardPanelUrl ? 'نشانی HTTPS تنظیم شده است.' : 'نشانی پنل هنوز در تنظیمات انتشار وارد نشده است.'}
+              </p>
+            </div>
+          </div>
+          {pasarguardPanelUrl ? (
+            <a
+              href={pasarguardPanelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#C6F432]/25 bg-[#C6F432]/[0.07] px-4 py-2 text-xs font-semibold text-[#DDF69A] transition hover:bg-[#C6F432]/[0.13]"
+            >
+              بازکردن پنل خارجی <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          ) : (
+            <span className="shrink-0 rounded-xl border border-white/10 px-4 py-2 text-[10px] text-[#7F8CA0]">
+              نیازمند تنظیم VITE_PASARGUARD_PANEL_URL
+            </span>
+          )}
+        </section>
 
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
