@@ -6,6 +6,7 @@ import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { CommandPalette } from '../common/CommandPalette';
 import { DesktopSpotlight, ScrollProgressBar } from '../motion/MotionPrimitives';
+import { LimoovpnOrderBanner } from './LimoovpnOrderBanner';
 
 interface PublicLayoutProps {
   children: ReactNode;
@@ -55,6 +56,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
           </div>
         </motion.div>
       )}
+      <LimoovpnOrderBanner />
       <Navbar onOpenCommand={() => setCommandOpen(true)} />
       <motion.main
         key={location.pathname}
