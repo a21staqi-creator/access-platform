@@ -8,6 +8,8 @@
 
 The API currently provides health, cookie-session login/me/logout, administrator-only node inventory and node enrollment-token issuance/rotation, plus an authenticated Agent heartbeat endpoint. Public registration intentionally returns 503 until a real email delivery and verification flow is configured.
 
+The current Worker/Agent release is an infrastructure inventory foundation, not a VPN provisioning control plane. Use the [production release gate](ACCESS-PRODUCTION-RELEASE-GATE.md) before publishing. Do not enable customer sales or provider provisioning based on engine detection or configuration validation alone.
+
 ## Before deployment
 1. Create a Cloudflare D1 database named `access-platform-db`.
 2. Replace the placeholder `database_id` in `wrangler.toml` with the database ID from Cloudflare.
@@ -18,7 +20,7 @@ The API currently provides health, cookie-session login/me/logout, administrator
 ## Apply migrations
 ```bash
 npx wrangler d1 migrations apply access-platform-db --remote
-``
+```
 
 For a new database, this applies the canonical base schema before the infrastructure and rate-limit tables. Do not apply the base schema to a database that already contains these tables without reviewing migration history first.
 
@@ -27,12 +29,12 @@ For a new database, this applies the canonical base schema before the infrastruc
 npx wrangler dev --config wrangler.toml
 npm run lint
 npm run build
-``
+```
 
 ## Deploy
 ```bash
 npx wrangler deploy --config wrangler.toml
-``
+```
 
 Deployment requires an authenticated Cloudflare account and the correct D1 database ID. This repository change does not deploy or mutate any VPS. Apply all five migrations in order; the fourth creates the Easy Builder draft table and the fifth binds each idempotency key to its normalized request payload.
 
@@ -83,8 +85,7 @@ Execute this statement using an authenticated operator session and the Wrangler 
 - `POST /api/v1/admin/nodes`: administrator-only node creation; returns a one-time enrollment token.
 - `GET /api/v1/admin/service-drafts`: list the signed-in administrator’s saved drafts.
 - `POST /api/v1/admin/service-drafts`: validate and persist an idempotent VPN service draft; it does not provision a live VPN account.
-- `POST /api/v1/admin/nodes/:id/rotate-token`: revoke the previous Agent token and issue a one-time replacement.
-- `POST /api/v1/admin/nodes/{nodeId}/rotate-token`: revokes the previous node token and displays a replacement once.
+- `POST /api/v1/admin/nodes/{nodeId}/rotate-token`: revokes the previous node token and returns a replacement once.
 - `GET/POST /api/v1/admin/service-drafts`: stores and lists non-provisioning Easy Builder drafts; each idempotency key is bound to a payload hash and reuse with different values returns HTTP 409.
 - `POST /api/v1/agent/nodes/{nodeId}/heartbeat`: token-authenticated read-only inventory and metrics submission.
 
