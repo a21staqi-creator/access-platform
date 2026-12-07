@@ -9,8 +9,8 @@ ENV_FILE="${ENV_DIR}/access-agent.env"
 SERVICE_FILE="/etc/systemd/system/access-agent.service"
 TMP_DIR=""
 
-log() { printf '[ACCESS] %s\\n' "$*"; }
-fail() { printf '[ACCESS] ERROR: %s\\n' "$*" >&2; exit 1; }
+log() { printf '[ACCESS] %s\n' "$*"; }
+fail() { printf '[ACCESS] ERROR: %s\n' "$*" >&2; exit 1; }
 cleanup() { [[ -z "${TMP_DIR}" ]] || rm -rf -- "${TMP_DIR}"; }
 trap cleanup EXIT
 
@@ -42,7 +42,7 @@ if [[ -z "$API_URL" || -z "$NODE_ID" || -z "$AGENT_TOKEN" ]]; then
   IFS= read -r NODE_ID </dev/tty
   printf 'One-time Agent token (input hidden): ' >/dev/tty
   IFS= read -r -s AGENT_TOKEN </dev/tty
-  printf '\\n' >/dev/tty
+  printf '\n' >/dev/tty
 fi
 
 [[ "$API_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$ ]] || fail "ACCESS_API_URL must be an HTTPS origin/path without query, fragment or whitespace."
@@ -72,10 +72,10 @@ install -m 0644 -o root -g root "$TMP_DIR/repo/agent/access-agent.service.exampl
 
 umask 077
 {
-  printf 'ACCESS_API_URL=%s\\n' "$API_URL"
-  printf 'ACCESS_NODE_ID=%s\\n' "$NODE_ID"
-  printf 'ACCESS_AGENT_TOKEN=%s\\n' "$AGENT_TOKEN"
-  printf 'ACCESS_AGENT_INTERVAL_MS=%s\\n' "$INTERVAL"
+  printf 'ACCESS_API_URL=%s\n' "$API_URL"
+  printf 'ACCESS_NODE_ID=%s\n' "$NODE_ID"
+  printf 'ACCESS_AGENT_TOKEN=%s\n' "$AGENT_TOKEN"
+  printf 'ACCESS_AGENT_INTERVAL_MS=%s\n' "$INTERVAL"
 } > "$ENV_FILE"
 chown root:access-agent "$ENV_FILE"
 chmod 0640 "$ENV_FILE"
