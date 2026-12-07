@@ -14,6 +14,8 @@ interface InfraNode {
   cpu_percent: number | null;
   memory_used_bytes: number | null;
   memory_total_bytes: number | null;
+  disk_used_bytes: number | null;
+  disk_total_bytes: number | null;
 }
 interface InfraEngine {
   node_id: string;
@@ -138,10 +140,11 @@ export function InfrastructureLivePanel() {
               <div><h3 className="text-xs font-bold text-white">{node.name}</h3><p className="mt-1 text-[10px] text-[#8491A4]">{[node.region,node.hostname,node.os_name].filter(Boolean).join(' · ') || 'مشخصات Agent هنوز گزارش نشده'}</p></div>
               <div className="flex items-center gap-2"><span className={online ? 'rounded-full border border-emerald-400/20 bg-emerald-400/5 px-2.5 py-1 text-[10px] text-emerald-300' : 'rounded-full border border-amber-300/20 bg-amber-300/5 px-2.5 py-1 text-[10px] text-amber-200'}>{statusText[node.status] ?? node.status}</span><button type="button" onClick={() => void rotateToken(node.id)} className="rounded-lg border border-white/10 px-2 py-1 text-[9px] text-[#C6F432]">تعویض توکن</button></div>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
               <div className="rounded-lg bg-white/[0.025] p-2"><p className="text-[9px] text-[#77859A]">هسته‌های شناسایی‌شده</p><p className="mt-1 text-xs text-white">{engines.length}</p></div>
               <div className="rounded-lg bg-white/[0.025] p-2"><p className="text-[9px] text-[#77859A]">CPU</p><p className="mt-1 text-xs text-white">{node.cpu_percent === null ? '—' : node.cpu_percent.toFixed(1) + '٪'}</p></div>
               <div className="rounded-lg bg-white/[0.025] p-2"><p className="text-[9px] text-[#77859A]">RAM</p><p className="mt-1 text-xs text-white">{memory === null ? '—' : memory + '٪'} <span className="text-[9px] text-[#77859A]">{formatBytes(node.memory_used_bytes)} / {formatBytes(node.memory_total_bytes)}</span></p></div>
+              <div className="rounded-lg bg-white/[0.025] p-2"><p className="text-[9px] text-[#77859A]">دیسک</p><p className="mt-1 text-xs text-white">{formatBytes(node.disk_used_bytes)} <span className="text-[9px] text-[#77859A]">/ {formatBytes(node.disk_total_bytes)}</span></p></div>
               <div className="rounded-lg bg-white/[0.025] p-2"><p className="text-[9px] text-[#77859A]">Agent</p><p className="mt-1 text-xs text-white">{node.agent_version || '—'}</p></div>
             </div>
             {engines.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{engines.map((engine) => <span key={engine.engine_id} className="rounded-md border border-white/10 px-2 py-1 text-[9px] text-[#B7C2D0]">{engine.engine_id} · {engine.state}</span>)}</div>}
