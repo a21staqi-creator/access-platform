@@ -26,5 +26,8 @@ jobs:
       - name: Run TypeScript typecheck
         run: npm run lint
 
+      - name: Check Node Agent and bootstrap script syntax
+        run: node --check agent/agent.mjs && node --check scripts/hash-admin-password.mjs
+
       - name: Build production bundle
         run: npm run build
