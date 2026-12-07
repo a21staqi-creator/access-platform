@@ -175,6 +175,13 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
   const now = new Date().toISOString();
   await env.DB.prepare("UPDATE infra_nodes SET hostname=?,os_name=?,agent_version=?,status='online',last_seen_at=?,updated_at=datetime('now') WHERE id=?")
     .bind(safeText(body.hostname, 180), safeText(body.osName, 120), safeText(body.agentVersion, 40), now, nodeId).run();
+  if (engines.length === 0) {
+    await env.DB.prepare('DELETE FROM infra_engine_inventory WHERE node_id=?').bind(nodeId).run();
+  } else {
+    const placeholders = Array.from({ length: engines.length }, () => '?').join(',');
+    await env.DB.prepare('DELETE FROM infra_engine_inventory WHERE node_id=? AND engine_id NOT IN (' + placeholders + ')').bind(nodeId, ...engines.map((engine) => String(engine.engineId))).run();
+  }
+  await env.DB.prepare("DELETE FROM infra_node_metrics WHERE node_id=? AND observed_at < datetime('now','-30 days')").bind(nodeId).run();
   for (const engine of engines) {
     const engineId = String(engine.engineId);
     const state = ['detected','running','stopped','error','unknown'].includes(String(engine.state)) ? String(engine.state) : 'unknown';
@@ -206,7 +213,7 @@ async function handleAdmin(request: Request, env: Env, path: string): Promise<Re
   if (path === '/api/v1/admin/infrastructure' && request.method === 'GET') {
     const nodes = await env.DB.prepare(
       "SELECT n.id,n.name,n.region,n.hostname,n.os_name,n.agent_version,CASE WHEN n.status='online' AND n.last_seen_at<datetime('now','-120 seconds') THEN 'offline' ELSE n.status END AS status,n.last_seen_at,n.created_at,(SELECT cpu_percent FROM infra_node_metrics m WHERE m.node_id=n.id ORDER BY observed_at DESC LIMIT 1) AS cpu_percent,(SELECT memory_used_bytes FROM infra_node_metrics m WHERE m.node_id=n.id ORDER BY observed_at DESC LIMIT 1) AS memory_used_bytes,(SELECT memory_total_bytes FROM infra_node_metrics m WHERE m.node_id=n.id ORDER BY observed_at DESC LIMIT 1) AS memory_total_bytes FROM infra_nodes n ORDER BY n.created_at DESC"
-    ).bind().all();
+    ).all();
     const engines = await env.DB.prepare('SELECT node_id,engine_id,implementation,version,state,capabilities_json,observed_at FROM infra_engine_inventory ORDER BY node_id,engine_id').all();
     return json({ data: { nodes: nodes.results ?? [], engines: engines.results ?? [] } });
   }
@@ -231,9 +238,8 @@ async function handleAdmin(request: Request, env: Env, path: string): Promise<Re
     const exists = await env.DB.prepare('SELECT id FROM infra_nodes WHERE id=?').bind(nodeId).first<{ id: string }>();
     if (!exists) return json({ error: 'نود پیدا نشد.' }, 404);
     const enrollmentToken = randomToken();
-    await env.DB.prepare("UPDATE infra_node_credentials SET revoked_at=datetime('now') WHERE node_id=? AND revoked_at IS NULL").bind(nodeId).run();
-    await env.DB.prepare('INSERT INTO infra_node_credentials(id,node_id,token_hash) VALUES(?,?,?)')
-      .bind(crypto.randomUUID(), nodeId, await sha256(enrollmentToken)).run();
+    await env.DB.prepare("UPDATE infra_node_credentials SET token_hash=?,created_at=datetime('now'),last_used_at=NULL,revoked_at=NULL WHERE node_id=?")
+      .bind(await sha256(enrollmentToken), nodeId).run();
     await audit(env, session.user_id, nodeId, 'node.credential_rotated');
     return json({ data: { enrollmentToken, warning: 'توکن قبلی لغو شد؛ این مقدار فقط یک‌بار نمایش داده می‌شود.' } });
   }
