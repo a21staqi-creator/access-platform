@@ -38,6 +38,14 @@ Every adapter must expose explicit, testable capabilities:
 
 The UI must derive available actions from the adapter capability response, not from hard-coded assumptions. Never present unsupported metrics or lifecycle controls as available. An adapter must return "unsupported" rather than simulate a successful operation.
 
+## Current implementation state (honest release status)
+
+- The ACCESS Node Agent can detect an installed Xray binary and report its version using fixed executable lookup paths.
+- The Agent performs Xray's native read-only `run -test -config` validation against a short, fixed list of conventional config paths. It reports only a bounded status; raw configuration and provider diagnostics are never returned.
+- This check does not create or modify Xray users, inbounds, routing, keys, or configuration. It does not measure per-customer traffic and is not a provisioning adapter.
+- The typed provider contract defines the future adapter boundary and explicit approval shape. It is not yet wired to a persistent approval/job system.
+- Therefore Xray remains **Adapter development**, and sing-box plus all other engines remain **Planned**. No provider is currently certified for customer provisioning.
+
 ## Important implementation distinctions
 
 - Xray and sing-box are separate software platforms with different configuration, API and lifecycle models. Neither adapter may delegate to the other.
