@@ -145,7 +145,7 @@ export function AdminEasyBuilderPage() {
             </section>
 
             <section className="rounded-2xl border border-amber-300/15 bg-amber-300/[0.035] p-4 sm:p-5">
-              <div className="flex items-start gap-3"><Server className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" /><div><h2 className="text-xs font-bold text-amber-100">هنوز نودی به ACCESS متصل نیست</h2><p className="mt-1 text-[11px] leading-6 text-[#A8B1BF]">این نسخه تنظیمات را پیش‌نمایش می‌دهد. ساخت واقعی اشتراک پس از اتصال امن Agent، شناسایی هسته نصب‌شده و فعال‌شدن آداپتور انجام می‌شود.</p></div></div>
+              <div className="flex items-start gap-3"><Server className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" /><div><h2 className="text-xs font-bold text-amber-100">پیش‌نویس قابل ذخیره است؛ ساخت واقعی هنوز فعال نیست</h2><p className="mt-1 text-[11px] leading-6 text-[#A8B1BF]">تنظیمات را می‌توانی به‌صورت پیش‌نویس امن در D1 ذخیره کنی. صدور کانفیگ و ساخت اشتراک واقعی تا اتصال نود، تأیید سلامت هسته و تکمیل آداپتور غیرفعال می‌ماند.</p></div></div>
             </section>
           </div>
 
