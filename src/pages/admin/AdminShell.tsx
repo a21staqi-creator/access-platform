@@ -10,6 +10,7 @@ import {
   Bell,
   BarChart3,
   Settings,
+  Network,
 } from 'lucide-react';
 import {
   DashboardLayout,
@@ -32,6 +33,7 @@ const ADMIN_NAV_ITEMS: WorkspaceNavItem[] = [
   { to: '/admin/support', label: 'مدیریت پشتیبانی', icon: <LifeBuoy className="h-4 w-4" /> },
   { to: '/admin/notifications', label: 'مدیریت اعلان‌ها', icon: <Bell className="h-4 w-4" /> },
   { to: '/admin/analytics', label: 'تحلیل و آمار', icon: <BarChart3 className="h-4 w-4" /> },
+  { to: '/admin/infrastructure', label: 'زیرساخت و هسته‌ها', icon: <Network className="h-4 w-4" /> },
   { to: '/admin/settings', label: 'تنظیمات سیستم', icon: <Settings className="h-4 w-4" /> },
 ];
 
