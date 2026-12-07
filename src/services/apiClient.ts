@@ -137,7 +137,7 @@ export async function callWorkersApi<T>(
       ok: true,
       mode,
       endpoint,
-      data: (json?.data ?? json) as T,
+      data: (json && Object.prototype.hasOwnProperty.call(json, 'data') ? json.data : json) as T,
     };
   } catch (error) {
     // Keep diagnostics useful without ever exposing request bodies or credentials.
