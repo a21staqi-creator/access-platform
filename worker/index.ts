@@ -370,33 +370,49 @@ async function handleVpnWebOrder(request: Request, env: Env, path: string): Prom
   const statusMatch = path.match(/^\/api\/v1\/vpn\/orders\/([A-Z0-9]+)$/);
   if (statusMatch && request.method === 'GET') {
     const token = new URL(request.url).searchParams.get('token') || '';
-    const order = await env.DB.prepare('SELECT public_id,plan_gb,amount_toman,status,delivery_started_at FROM limoovpn_orders WHERE public_id=? AND customer_token_hash=? LIMIT 1').bind(statusMatch[1], await sha256(token)).first<Record<string,unknown>>();
+    const order = await env.DB.prepare('SELECT public_id,plan_gb,amount_toman,status,delivery_started_at,config_link,reject_reason FROM limoovpn_orders WHERE public_id=? AND customer_token_hash=? LIMIT 1').bind(statusMatch[1], await sha256(token)).first<Record<string,unknown>>();
     if (!order) return json({ error: 'سفارش یا کد پیگیری معتبر نیست.' }, 404);
     const started = order.delivery_started_at ? Date.parse(String(order.delivery_started_at).replace(' ','T')+'Z') : null;
     const remaining = started === null ? null : Math.max(0, 600-Math.floor((Date.now()-started)/1000));
-    return json({ data: { orderId: order.public_id, planGb: order.plan_gb, amount: order.amount_toman, status: order.status, remainingSeconds: remaining } });
+    return json({ data: { orderId: order.public_id, planGb: order.plan_gb, amount: order.amount_toman, status: order.status, remainingSeconds: remaining, configLink: order.config_link ?? null, rejectReason: order.reject_reason ?? null } });
   }
   if (path === '/api/v1/vpn/admin-review' && request.method === 'GET') {
     const token = new URL(request.url).searchParams.get('token') || '';
-    const order = await env.DB.prepare('SELECT public_id,plan_gb,amount_toman,full_name,status FROM limoovpn_orders WHERE admin_token_hash=? LIMIT 1').bind(await sha256(token)).first<Record<string,unknown>>();
-    if (!order) return new Response('لینک بررسی نامعتبر است.', {status:404});
-    const html = '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>بررسی سفارش</title><body style="background:#080d15;color:#edf2f7;font-family:Tahoma;padding:24px"><main style="max-width:520px;margin:8vh auto;background:#111a27;border:1px solid #334155;border-radius:22px;padding:24px"><h2 style="color:#c6f432">بررسی سفارش Limoovpn</h2><p>کد: <b>'+escapeTelegramHtml(String(order.public_id))+'</b></p><p>نام: '+escapeTelegramHtml(String(order.full_name))+'</p><p>بسته: '+Number(order.plan_gb)+' گیگابایت</p><p>مبلغ: '+Number(order.amount_toman).toLocaleString('fa-IR')+' تومان</p><p>وضعیت: '+escapeTelegramHtml(String(order.status))+'</p><div style="display:flex;gap:12px"><button onclick="act(\'approve\')">تأیید پرداخت</button><button onclick="act(\'reject\')">رد رسید</button></div><p id="out"></p></main><script>async function act(decision){const o=document.getElementById("out");o.textContent="در حال ثبت…";try{const r=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:"'+token+'",decision})});const j=await r.json();o.textContent=j.data?.message||j.error||"خطا";}catch(e){o.textContent="خطا در ارتباط";}}</script></body></html>';
-    return new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+    const order = await env.DB.prepare('SELECT public_id,plan_gb,amount_toman,full_name,telegram_username,status FROM limoovpn_orders WHERE admin_token_hash=? LIMIT 1').bind(await sha256(token)).first<Record<string,unknown>>();
+    if (!order) return new Response('لینک بررسی نامعتبر یا منقضی شده است.', {status:404});
+    const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b12"><title>مرکز بررسی سفارش | LIMOO VPN</title><style>
+      *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(ellipse at 50% -15%,#283719 0,transparent 48%),#070a10;color:#edf2f7;font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center}
+      main{width:min(100%,560px);border:1px solid #ffffff1a;border-radius:28px;background:linear-gradient(145deg,#111a27f5,#0b111bf5);padding:clamp(22px,5vw,36px);box-shadow:0 28px 90px #0009}
+      .brand{display:flex;align-items:center;gap:12px;color:#c6f432;font-size:11px;letter-spacing:3px;font-weight:bold}.mark{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:#c6f43216;border:1px solid #c6f43255;font-size:20px}
+      h1{font-size:23px;margin:22px 0 8px;color:#fff}.sub{color:#91a0b4;font-size:12px;line-height:2}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:24px 0}.item{padding:14px;border:1px solid #ffffff12;background:#ffffff06;border-radius:15px}.item small{display:block;color:#8290a4;font-size:10px;margin-bottom:8px}.item b{font-size:14px;color:#fff;overflow-wrap:anywhere}.field{margin-top:18px}.field label{display:block;font-size:12px;color:#b9c3d1;margin-bottom:9px}.field input,.field textarea{width:100%;border:1px solid #ffffff20;background:#070b12;color:#fff;border-radius:13px;padding:14px;font:13px Tahoma;outline:none}.field input:focus,.field textarea:focus{border-color:#c6f43299}.field textarea{min-height:86px;resize:vertical;line-height:1.8}.hint{font-size:10px;color:#78879b;line-height:1.9;margin-top:8px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}.btn{border:0;border-radius:13px;padding:15px;font-weight:bold;font-family:Tahoma;cursor:pointer}.approve{background:#c6f432;color:#101407}.reject{background:#ffffff0b;color:#f4a4a4;border:1px solid #f8717133}.btn:disabled{opacity:.5;cursor:wait}#out{margin:18px 0 0;padding:13px;border-radius:12px;background:#ffffff08;color:#c6f432;font-size:12px;line-height:1.9;display:none}.foot{margin-top:24px;border-top:1px solid #ffffff12;padding-top:16px;color:#657389;font-size:10px;text-align:center}
+      @media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.actions{grid-template-columns:1fr}}
+      </style></head><body><main><div class="brand"><span class="mark">L</span><span>LIMOO VPN · ACCESS NETWORK</span></div><h1>مرکز بررسی و تحویل سفارش</h1><p class="sub">اطلاعات پرداخت را بررسی کن. برای تأیید، لینک کانفیگ را وارد کن تا همان لحظه در صفحه پیگیری مشتری نمایش داده شود.</p>
+      <div class="grid"><div class="item"><small>کد سفارش</small><b>#${escapeTelegramHtml(String(order.public_id))}</b></div><div class="item"><small>وضعیت فعلی</small><b>${escapeTelegramHtml(String(order.status))}</b></div><div class="item"><small>مشتری</small><b>${escapeTelegramHtml(String(order.full_name))}</b></div><div class="item"><small>آیدی تلگرام</small><b dir="ltr">@${escapeTelegramHtml(String(order.telegram_username))}</b></div><div class="item"><small>حجم بسته</small><b>${Number(order.plan_gb).toLocaleString('fa-IR')} گیگابایت</b></div><div class="item"><small>مبلغ پرداختی</small><b>${Number(order.amount_toman).toLocaleString('fa-IR')} تومان</b></div></div>
+      <div class="field"><label for="config">لینک کانفیگ مشتری</label><textarea id="config" dir="ltr" placeholder="vless://… یا https://…"></textarea><p class="hint">برای تأیید پرداخت، لینک کانفیگ الزامی است. لینک به‌صورت خصوصی در صفحه پیگیری همین سفارش نمایش داده می‌شود.</p></div>
+      <div class="field"><label for="reason">دلیل رد رسید (فقط در صورت رد)</label><input id="reason" maxlength="240" placeholder="مثلاً مبلغ واریزی با مبلغ سفارش مطابقت ندارد"/></div>
+      <div class="actions"><button id="approve" class="btn approve" onclick="act('approve')">تأیید پرداخت و ارسال کانفیگ</button><button id="reject" class="btn reject" onclick="act('reject')">رد رسید</button></div><div id="out" role="status" aria-live="polite"></div><div class="foot">SECURE ORDER REVIEW · این لینک محرمانه است و فقط برای بررسی همین سفارش استفاده می‌شود.</div>
+      </main><script>const token='${token}';async function act(decision){const out=document.getElementById('out');const a=document.getElementById('approve');const r=document.getElementById('reject');const config=document.getElementById('config').value.trim();const reason=document.getElementById('reason').value.trim();if(decision==='approve'&&!config){out.style.display='block';out.textContent='برای تأیید، ابتدا لینک کانفیگ را وارد کن.';return;}if(decision==='approve'&&!/^(https:\/\/|vless:\/\/|vmess:\/\/|trojan:\/\/|ss:\/\/|hysteria2:\/\/|tuic:\/\/|wireguard:\/\/)[^\s]+$/i.test(config)){out.style.display='block';out.textContent='فرمت لینک معتبر نیست. لینک HTTPS یا لینک استاندارد کانفیگ را وارد کن.';return;}a.disabled=true;r.disabled=true;out.style.display='block';out.textContent='در حال ثبت تصمیم و ارسال اطلاعات…';try{const response=await fetch(location.pathname+location.search,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({token,decision,configLink:config,rejectReason:reason})});const data=await response.json();if(!response.ok)throw new Error(data.error||'ثبت عملیات ناموفق بود.');out.textContent=data.data?.message||'عملیات با موفقیت ثبت شد.';out.style.background='#c6f43218';out.style.color='#d9ff70';document.getElementById('config').disabled=true;document.getElementById('reason').disabled=true;}catch(error){out.textContent=error instanceof Error?error.message:'خطای ارتباط با سرور';a.disabled=false;r.disabled=false;}}</script></body></html>`;
+    return new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
   }
   if (path === '/api/v1/vpn/admin-review' && request.method === 'POST') {
-    const body = await readJson<{token?:unknown;decision?:unknown}>(request);
+    const body = await readJson<{token?:unknown;decision?:unknown;configLink?:unknown;rejectReason?:unknown}>(request);
     const token = safeText(body?.token,128);
     const decision = safeText(body?.decision,10);
+    const configLink = safeText(body?.configLink,8192);
+    const rejectReason = safeText(body?.rejectReason,240);
     if (!token || !['approve','reject'].includes(decision)) return json({error:'درخواست معتبر نیست.'},400);
     const order = await env.DB.prepare('SELECT id,status FROM limoovpn_orders WHERE admin_token_hash=? LIMIT 1').bind(await sha256(token)).first<{id:string;status:string}>();
-    if (!order) return json({error:'لینک بررسی نامعتبر است.'},404);
+    if (!order) return json({error:'لینک بررسی نامعتبر یا قبلاً استفاده شده است.'},404);
     if (order.status !== 'awaiting_review') return json({error:'این سفارش قبلاً بررسی شده است.'},409);
     if (decision === 'approve') {
-      await env.DB.prepare("UPDATE limoovpn_orders SET status='approved',delivery_started_at=datetime('now'),updated_at=datetime('now') WHERE id=?").bind(order.id).run();
-      return json({data:{message:'پرداخت تأیید شد؛ تایمر ۱۰ دقیقه‌ای تحویل شروع شد.'}});
+      if (!/^(https:\/\/|vless:\/\/|vmess:\/\/|trojan:\/\/|ss:\/\/|hysteria2:\/\/|tuic:\/\/|wireguard:\/\/)[^\s]+$/i.test(configLink) || configLink.length < 12) {
+        return json({error:'برای تأیید سفارش، یک لینک کانفیگ معتبر وارد کنید.'},400);
+      }
+      await env.DB.prepare("UPDATE limoovpn_orders SET status='completed',config_link=?,reject_reason=NULL,delivery_started_at=datetime('now'),admin_token_hash='',updated_at=datetime('now') WHERE id=? AND status='awaiting_review'").bind(configLink,order.id).run();
+      return json({data:{status:'completed',message:'پرداخت تأیید شد و لینک کانفیگ در صفحه پیگیری مشتری قرار گرفت.'}});
     }
-    await env.DB.prepare("UPDATE limoovpn_orders SET status='rejected',updated_at=datetime('now') WHERE id=?").bind(order.id).run();
-    return json({data:{message:'رسید رد شد؛ مشتری می‌تواند رسید معتبر دیگری ارسال کند.'}});
+    await env.DB.prepare("UPDATE limoovpn_orders SET status='rejected',config_link=NULL,reject_reason=?,admin_token_hash='',updated_at=datetime('now') WHERE id=? AND status='awaiting_review'").bind(rejectReason || 'رسید پرداخت تأیید نشد؛ لطفاً رسید را دوباره بررسی و ارسال کنید.',order.id).run();
+    return json({data:{status:'rejected',message:'رسید رد شد؛ مشتری می‌تواند رسید جدید ارسال کند.'}});
   }
   return null;
 }
