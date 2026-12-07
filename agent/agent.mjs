@@ -2,6 +2,7 @@ import os from 'node:os';
 import fs from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { validateXrayConfig } from './providers/xray.mjs';
 
 const exec = promisify(execFile);
 const API_BASE_URL = (process.env.ACCESS_API_URL ?? '').replace(/\/$/, '');
@@ -54,12 +55,18 @@ async function inspectEngine(item) {
   }
   if (active) state = 'running';
   const version = item.version ? await runFixed(item.version[0], item.version.slice(1)) : '';
+  const capabilities = [];
+  if (item.id === 'xray') {
+    const validation = await validateXrayConfig({ binaryPath: found });
+    capabilities.push('config-validation');
+    capabilities.push('config-validation:' + validation.state);
+  }
   return {
     engineId: item.id,
     implementation: item.binaries.find((name, index) => binary[index]) ?? item.id,
     version: version.split('\n')[0].slice(0, 80),
     state,
-    capabilities: [],
+    capabilities,
   };
 }
 
