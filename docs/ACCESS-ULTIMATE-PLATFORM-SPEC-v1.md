@@ -59,7 +59,7 @@ Do not force all technologies into a generic "inbound" table. Use a normalized s
 ## Current VPS strategy
 
 The current Netherlands VPS has limited resources (reported 2 vCPU and approximately 1.9 GB RAM). ACCESS must not attempt to install and run every server platform simultaneously on this host. The initial release should:
-- inspect and preserve the existing PasarGuard/Xray setup;
+- build and operate ACCESS's own provider lifecycle independently; existing third-party VPN panels are not runtime dependencies and must not be queried, authenticated against, or required by ACCESS.
 - integrate the currently installed provider read-only first;
 - benchmark resource usage and compatibility before enabling any additional server implementation;
 - enable only a deliberately selected, verified set of integrations on this node;
