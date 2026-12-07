@@ -105,7 +105,8 @@ export function AdminEasyBuilderPage() {
   }, []);
 
   function getEngineReadiness(engineId: string): { ready: boolean; detail: string } {
-    const matches = engineInventory.filter((item) => item.engine_id === engineId);
+    const onlineNodeIds = new Set(nodeInventory.filter((node) => node.status === 'online').map((node) => node.id));
+    const matches = engineInventory.filter((item) => item.engine_id === engineId && onlineNodeIds.has(item.node_id));
     const valid = matches.find((item) => {
       let capabilities: string[] = [];
       try {
@@ -128,7 +129,7 @@ export function AdminEasyBuilderPage() {
     { label: 'حجم ترافیک', value: `${volume} گیگابایت` },
     { label: 'مدت اعتبار', value: `${days} روز` },
     { label: 'تعداد دستگاه', value: `${devices} دستگاه` },
-  ], [serviceName, selectedEngine.name, volume, days, devices]);
+  ], [serviceName, selectedEngine.name, engine, engineInventory, nodeInventory, volume, days, devices]);
 
   function resetDraft() {
     setIdempotencyKey('');
