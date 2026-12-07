@@ -308,13 +308,20 @@ async function handleAdmin(request: Request, env: Env, path: string): Promise<Re
 function escapeTelegramHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
 }
+const OFFICIAL_VPN_PLANS = [
+  { id: 'vpn10', gb: 10, price: 40000 },
+  { id: 'vpn20', gb: 20, price: 75000 },
+  { id: 'vpn30', gb: 30, price: 110000 },
+  { id: 'vpn50', gb: 50, price: 180000 },
+  { id: 'vpn100', gb: 100, price: 350000 },
+  { id: 'vpn200', gb: 200, price: 680000 },
+  { id: 'vpn300', gb: 300, price: 990000 },
+  { id: 'vpn400', gb: 400, price: 1280000 },
+] as const;
+
 async function handleVpnWebOrder(request: Request, env: Env, path: string): Promise<Response | null> {
   if (path === '/api/v1/vpn/plans' && request.method === 'GET') {
-    const catalogResponse = await fetch('https://access-bot.a21s-taqi.workers.dev/api/catalog', { headers: { Accept: 'application/json' } });
-    if (!catalogResponse.ok) return json({ error: 'دریافت قیمت‌های رسمی ربات ناموفق بود.' }, 502);
-    const catalog = await catalogResponse.json().catch(() => ({})) as { vpn?: Array<{ id: string; gb: number; price: number; tag?: string }> };
-    if (!Array.isArray(catalog.vpn)) return json({ error: 'فهرست بسته‌های ربات معتبر نیست.' }, 502);
-    return json({ data: { plans: catalog.vpn } });
+    return json({ data: { plans: OFFICIAL_VPN_PLANS } });
   }
   if (path !== '/api/v1/vpn/orders' || request.method !== 'POST') return null;
   const origin = request.headers.get('Origin') ?? '';
@@ -325,10 +332,9 @@ async function handleVpnWebOrder(request: Request, env: Env, path: string): Prom
   }
   const body = await readJson<{ planId?: unknown; fullName?: unknown; telegramUsername?: unknown; phone?: unknown; note?: unknown }>(request);
   const planId = safeText(body?.planId, 20);
-  const catalogResponse = await fetch('https://access-bot.a21s-taqi.workers.dev/api/catalog', { headers: { Accept: 'application/json' } });
-  if (!catalogResponse.ok) return json({ error: 'دریافت قیمت رسمی ربات ناموفق بود؛ سفارش ثبت نشد.' }, 502);
-  const catalog = await catalogResponse.json().catch(() => ({})) as { vpn?: Array<{ id: string; gb: number; price: number }> };
-  const plan = Array.isArray(catalog.vpn) ? catalog.vpn.find((item) => item.id === planId) : undefined;
+  // Validate against the same server-side official price list shown on the website.
+  // Order submission no longer depends on the bot catalog endpoint being reachable.
+  const plan = OFFICIAL_VPN_PLANS.find((item) => item.id === planId);
   const fullName = safeText(body?.fullName, 80);
   const username = safeText(body?.telegramUsername, 40).replace(/^@/, '');
   const phone = safeText(body?.phone, 32);
