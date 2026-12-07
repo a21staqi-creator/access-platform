@@ -78,8 +78,19 @@ async function readMetrics() {
     diskTotalBytes = Number(stat.blocks) * Number(stat.bsize);
     diskUsedBytes = (Number(stat.blocks) - Number(stat.bfree)) * Number(stat.bsize);
   } catch { /* unavailable filesystem metrics remain null */ }
-  const load = os.loadavg()[0];
-  const cpuPercent = Math.min(100, Math.max(0, load / Math.max(1, os.cpus().length) * 100));
+  let cpuPercent = null;
+  try {
+    const sample = async () => {
+      const first = (await fs.readFile('/proc/stat', 'utf8')).split('\n')[0].trim().split(/\s+/).slice(1).map(Number);
+      return { total: first.reduce((sum, value) => sum + value, 0), idle: first[3] + (first[4] ?? 0) };
+    };
+    const before = await sample();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const after = await sample();
+    const total = after.total - before.total;
+    const idle = after.idle - before.idle;
+    if (total > 0) cpuPercent = Math.min(100, Math.max(0, (1 - idle / total) * 100));
+  } catch { /* CPU metric is unknown on unsupported platforms */ }
   return { cpuPercent, memoryUsedBytes, memoryTotalBytes, diskUsedBytes, diskTotalBytes, uptimeSeconds: os.uptime() };
 }
 
