@@ -6,7 +6,7 @@ interface D1PreparedStatement {
   run(): Promise<D1Result>;
 }
 interface D1Database { prepare(query: string): D1PreparedStatement; }
-interface Env { DB: D1Database; FRONTEND_ORIGINS: string; PASARGUARD_BASE_URL?: string; PASARGUARD_USERNAME?: string; PASARGUARD_PASSWORD?: string; }
+interface Env { DB: D1Database; FRONTEND_ORIGINS: string; }
 interface AdminSession { user_id: string; role: string; status: string; }
 interface NodeCredential { node_id: string; revoked_at: string | null; node_status: string; }
 
@@ -214,72 +214,6 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
   ).run();
   await env.DB.prepare('UPDATE infra_node_credentials SET last_used_at=datetime(\'now\') WHERE node_id=? AND revoked_at IS NULL').bind(nodeId).run();
   return json({ data: { accepted: true, receivedAt } });
-}
-
-async function testPasarGuardConnection(env: Env): Promise<Response> {
-  const baseRaw = (env.PASARGUARD_BASE_URL ?? '').trim();
-  const username = env.PASARGUARD_USERNAME ?? '';
-  const password = env.PASARGUARD_PASSWORD ?? '';
-  if (!baseRaw || !username || !password) {
-    return json({ error: 'اتصال PasarGuard پیکربندی نشده است؛ سه مقدار سمت سرور را تنظیم کنید.' }, 503);
-  }
-
-  let base: URL;
-  try {
-    base = new URL(baseRaw);
-    if (base.protocol !== 'https:' || base.username || base.password ||
-        (base.pathname !== '/' && base.pathname !== '') || base.search || base.hash) {
-      return json({ error: 'نشانی PasarGuard باید فقط یک مبدأ HTTPS معتبر باشد.' }, 503);
-    }
-  } catch {
-    return json({ error: 'نشانی PasarGuard معتبر نیست.' }, 503);
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-  try {
-    const tokenResponse = await fetch(new URL('/api/admin/token', base), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-      body: new URLSearchParams({ username, password, grant_type: 'password' }),
-      redirect: 'error',
-      signal: controller.signal,
-    });
-    if (!tokenResponse.ok) {
-      return json({ error: tokenResponse.status === 401 || tokenResponse.status === 400
-        ? 'احراز هویت PasarGuard رد شد؛ نام کاربری یا رمز سمت سرور را بررسی کنید.'
-        : 'PasarGuard پاسخ موفقی به درخواست احراز هویت نداد.', providerStatus: 'authentication-failed' }, 502);
-    }
-    const tokenPayload = await tokenResponse.json() as { access_token?: unknown; token_type?: unknown };
-    if (typeof tokenPayload.access_token !== 'string' || tokenPayload.access_token.length < 16 ||
-        tokenPayload.access_token.length > 8192) {
-      return json({ error: 'پاسخ احراز هویت PasarGuard ساختار مورد انتظار را ندارد.' }, 502);
-    }
-
-    const profileResponse = await fetch(new URL('/api/admin', base), {
-      headers: { Authorization: 'Bearer ' + tokenPayload.access_token, Accept: 'application/json' },
-      redirect: 'error',
-      signal: controller.signal,
-    });
-    if (!profileResponse.ok) {
-      return json({ error: 'توکن دریافت شد اما بررسی حساب مدیریتی PasarGuard ناموفق بود.' }, 502);
-    }
-    const profile = await profileResponse.json() as { username?: unknown };
-    return json({ data: {
-      connected: true,
-      provider: 'PasarGuard',
-      adminUsername: safeText(profile.username, 80) || 'تأییدشده',
-      checkedAt: new Date().toISOString(),
-      note: 'توکن فقط در حافظه همین درخواست استفاده شد و در D1 یا مرورگر ذخیره نشد.',
-    } });
-  } catch (error) {
-    const timeoutError = error instanceof Error && error.name === 'AbortError';
-    return json({ error: timeoutError
-      ? 'مهلت اتصال به PasarGuard تمام شد.'
-      : 'اتصال امن به PasarGuard برقرار نشد؛ دامنه، TLS و دسترسی شبکه را بررسی کنید.' }, 502);
-  } finally {
-    clearTimeout(timeout);
-  }
 }
 
 async function handleAdmin(request: Request, env: Env, path: string): Promise<Response> {
