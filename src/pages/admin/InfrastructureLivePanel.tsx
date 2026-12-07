@@ -23,6 +23,7 @@ interface InfraEngine {
   implementation: string;
   version: string;
   state: string;
+  capabilities_json?: string;
 }
 interface InventoryResponse { nodes: InfraNode[]; engines: InfraEngine[]; }
 
@@ -30,6 +31,24 @@ const statusText: Record<string, string> = {
   online: 'آنلاین', pending: 'در انتظار Agent', degraded: 'دارای اختلال',
   offline: 'آفلاین', disabled: 'غیرفعال',
 };
+
+function readCapabilities(raw: string | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function capabilityLabel(value: string) {
+  if (value === 'config-validation:valid') return 'اعتبارسنجی پیکربندی: معتبر';
+  if (value === 'config-validation:invalid') return 'اعتبارسنجی پیکربندی: نامعتبر';
+  if (value === 'config-validation:config-not-found') return 'فایل پیکربندی پیدا نشد';
+  if (value === 'config-validation:binary-unavailable') return 'باینری Xray در دسترس نیست';
+  return value;
+}
 
 function formatBytes(value: number | null) {
   if (value === null || !Number.isFinite(value)) return '—';
@@ -147,7 +166,14 @@ export function InfrastructureLivePanel() {
               <div className="rounded-lg bg-white/[0.025] p-2"><p className="text-[9px] text-[#77859A]">دیسک</p><p className="mt-1 text-xs text-white">{formatBytes(node.disk_used_bytes)} <span className="text-[9px] text-[#77859A]">/ {formatBytes(node.disk_total_bytes)}</span></p></div>
               <div className="rounded-lg bg-white/[0.025] p-2"><p className="text-[9px] text-[#77859A]">Agent</p><p className="mt-1 text-xs text-white">{node.agent_version || '—'}</p></div>
             </div>
-            {engines.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{engines.map((engine) => <span key={engine.engine_id} className="rounded-md border border-white/10 px-2 py-1 text-[9px] text-[#B7C2D0]">{engine.engine_id} · {engine.state}</span>)}</div>}
+            {engines.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{engines.map((engine) => {
+              const capabilities = readCapabilities(engine.capabilities_json);
+              const validation = capabilities.find((value) => value.startsWith('config-validation:'));
+              return <span key={engine.engine_id} className="rounded-md border border-white/10 px-2 py-1 text-[9px] text-[#B7C2D0]">
+                {engine.engine_id} · {engine.state}
+                {validation && <span className={validation.endsWith(':valid') ? 'ml-1 text-emerald-300' : 'ml-1 text-amber-200'}>· {capabilityLabel(validation)}</span>}
+              </span>;
+            })}</div>}
             <p className="mt-3 flex items-center gap-1.5 text-[9px] text-[#748196]"><Activity className="h-3 w-3" />{node.last_seen_at ? 'آخرین گزارش: ' + new Date(node.last_seen_at).toLocaleString('fa-IR') : 'هنوز گزارشی دریافت نشده'}</p>
           </article>;
         })}
