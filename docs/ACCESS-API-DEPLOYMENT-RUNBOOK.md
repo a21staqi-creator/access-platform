@@ -3,7 +3,7 @@
 ## Components
 - Worker entry: `worker/index.ts`
 - D1 binding: `DB`
-- D1 migrations: `migrations/0001_init.sql`, `0002_infrastructure.sql`, `0003_auth_rate_limit.sql`, `0004_vpn_service_drafts.sql`
+- D1 migrations: `migrations/0001_init.sql`, `0002_infrastructure.sql`, `0003_auth_rate_limit.sql`, `0004_vpn_service_drafts.sql`, `0004_vpn_service_drafts.sql`
 - Worker config: `wrangler.toml`
 
 The API currently provides health, cookie-session login/me/logout, administrator-only node inventory and node enrollment-token issuance/rotation, plus an authenticated Agent heartbeat endpoint. Public registration intentionally returns 503 until a real email delivery and verification flow is configured.
@@ -125,11 +125,11 @@ Example heartbeat body:
 
 The example is a contract illustration, not evidence that an engine is installed. Agent implementation, signed update distribution, service supervision, deployment hardening, monitoring retention and security review remain required before production use.
 
-The Agent implementation and systemd example are in `agent/`. It uses a fixed allowlist of binary/service probes and sends no configuration files, client records, private keys or traffic destination data. The example systemd unit is hardened for a read-only service. Review its privilege and filesystem requirements for your distribution before enabling it.
+The Agent implementation and systemd example are in `agent/`. It uses a fixed allowlist of binary/service probes and sends no configuration files, client records, private keys or traffic destination data. The example systemd unit is hardened for a read-only service. Review its privilege and filesystem requirements for your distribution before enabling it. The Agent is an initial inventory foundation, not a fully audited production daemon.
 
 ## Current limitations
-- No Agent binary/service is included yet.
-- Node status becomes stale/offline based on heartbeat age; metrics retention/cleanup still needs a scheduled job.
+- The repository includes a Node.js Agent script and a hardened systemd example; it is not a compiled standalone binary. Install Node.js 20+ and review the service permissions before enabling it.
+- Node status becomes stale/offline based on heartbeat age. Metrics currently need an explicit retention/cleanup policy before long-term production use.
 - Provider adapters and actual subscription lifecycle operations are not implemented.
 - No payment provider, Telegram bot secret vault, registration email delivery or password-reset mailer is configured.
 - The API has not been deployed or tested against a live D1 database in this change.
