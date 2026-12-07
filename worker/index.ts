@@ -323,6 +323,9 @@ async function handleVpnWebOrder(request: Request, env: Env, path: string): Prom
     return json({ data: { plans: VPN_WEB_PLANS } });
   }
   if (path !== '/api/v1/vpn/orders' || request.method !== 'POST') return null;
+  const origin = request.headers.get('Origin') ?? '';
+  const allowedOrigins = env.FRONTEND_ORIGINS.split(',').map((value) => value.trim()).filter(Boolean);
+  if (!origin || !allowedOrigins.includes(origin)) return json({ error: 'مبدأ ثبت سفارش مجاز نیست.' }, 403);
   if (!env.BOT_TOKEN || !env.BOT_ADMIN_CHAT_ID) {
     return json({ error: 'اتصال ربات هنوز پیکربندی نشده است؛ لطفاً کمی بعد دوباره تلاش کنید.' }, 503);
   }
