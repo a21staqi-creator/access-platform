@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS infra_nodes (
 
 CREATE TABLE IF NOT EXISTS infra_node_credentials (
   id TEXT PRIMARY KEY,
-  node_id TEXT NOT NULL UNIQUE,
+  node_id TEXT NOT NULL,
   token_hash TEXT NOT NULL UNIQUE,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   last_used_at TEXT,
