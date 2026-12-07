@@ -253,14 +253,15 @@ async function handleAdmin(request: Request, env: Env, path: string): Promise<Re
         devices === null || !Number.isInteger(devices) || key.length < 16) {
       return json({ error: 'اطلاعات پیش‌نویس معتبر نیست؛ مقادیر را بررسی کنید.' }, 400);
     }
-    const existing = await env.DB.prepare(
-      'SELECT id,state FROM vpn_service_drafts WHERE created_by=? AND idempotency_key=? LIMIT 1'
-    ).bind(session.user_id, key).first<{ id: string; state: string }>();
-    if (existing) return json({ data: { id: existing.id, state: existing.state, message: 'پیش‌نویس قبلی بازیابی شد.' } });
     const id = crypto.randomUUID();
     await env.DB.prepare(
-      'INSERT INTO vpn_service_drafts(id,created_by,name,engine_id,traffic_limit_gb,validity_days,device_limit,idempotency_key) VALUES(?,?,?,?,?,?,?,?)'
+      'INSERT INTO vpn_service_drafts(id,created_by,name,engine_id,traffic_limit_gb,validity_days,device_limit,idempotency_key) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(created_by,idempotency_key) DO NOTHING'
     ).bind(id, session.user_id, name, engineId, traffic, days, devices, key).run();
+    const saved = await env.DB.prepare(
+      'SELECT id,state FROM vpn_service_drafts WHERE created_by=? AND idempotency_key=? LIMIT 1'
+    ).bind(session.user_id, key).first<{ id: string; state: string }>();
+    if (!saved) return json({ error: 'ذخیره پیش‌نویس انجام نشد.' }, 500);
+    if (saved.id !== id) return json({ data: { id: saved.id, state: saved.state, message: 'پیش‌نویس قبلی بازیابی شد.' } });
     await audit(env, session.user_id, null, 'vpn_service_draft.created', {
       draftId: id, engineId, trafficLimitGb: traffic, validityDays: days, deviceLimit: devices,
     });
