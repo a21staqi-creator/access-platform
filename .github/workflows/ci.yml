@@ -51,8 +51,10 @@ jobs:
           missing = expected - actual
           if missing:
               raise SystemExit(f'Missing tables after migrations: {sorted(missing)}')
-          connection.execute('PRAGMA foreign_key_check')
-          print(f'Validated {len(migrations)} ordered migrations and {len(expected)} required tables.')
+          violations = connection.execute('PRAGMA foreign_key_check').fetchall()
+          if violations:
+              raise SystemExit(f'Foreign key violations: {violations[:10]}')
+          print(f'Validated {len(migrations)} ordered migrations, {len(expected)} required tables and foreign keys.')
           PY
 
       - name: Build production bundle
