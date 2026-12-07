@@ -1,7 +1,6 @@
 import { Activity, Boxes, CircleHelp, Cpu, LockKeyhole, Network, Server, ShieldCheck, Waves } from 'lucide-react';
 import { AdminShell } from './AdminShell';
 import { InfrastructureLivePanel } from './InfrastructureLivePanel';
-import { PasarGuardConnectionPanel } from './PasarGuardConnectionPanel';
 import { engineCatalog, type EngineLifecycle } from '../../infrastructure/engineCatalog';
 
 const lifecycleMeta: Record<EngineLifecycle, { label: string; tone: string; description: string }> = {
@@ -88,8 +87,6 @@ export function AdminInfrastructurePage() {
             ))}
           </div>
         </section>
-
-        <PasarGuardConnectionPanel />
 
         <InfrastructureLivePanel />
 
