@@ -3,7 +3,7 @@
 ## Components
 - Worker entry: `worker/index.ts`
 - D1 binding: `DB`
-- D1 migrations: `migrations/0001_init.sql`, `0002_infrastructure.sql`, `0003_auth_rate_limit.sql`, `0004_vpn_service_drafts.sql`
+- D1 migrations: `migrations/0001_init.sql`, `0002_infrastructure.sql`, `0003_auth_rate_limit.sql`, `0004_vpn_service_drafts.sql`, `0005_vpn_draft_idempotency_hash.sql`
 - Worker config: `wrangler.toml`
 
 The API currently provides health, cookie-session login/me/logout, administrator-only node inventory and node enrollment-token issuance/rotation, plus an authenticated Agent heartbeat endpoint. Public registration intentionally returns 503 until a real email delivery and verification flow is configured.
@@ -34,7 +34,7 @@ npm run build
 npx wrangler deploy --config wrangler.toml
 ``
 
-Deployment requires an authenticated Cloudflare account and the correct D1 database ID. This repository change does not deploy or mutate any VPS. Apply all four migrations in order; the fourth migration creates the Easy Builder draft table.
+Deployment requires an authenticated Cloudflare account and the correct D1 database ID. This repository change does not deploy or mutate any VPS. Apply all five migrations in order; the fourth creates the Easy Builder draft table and the fifth binds each idempotency key to its normalized request payload.
 
 ## First administrator bootstrap
 
@@ -85,7 +85,7 @@ Execute this statement using an authenticated operator session and the Wrangler 
 - `POST /api/v1/admin/service-drafts`: validate and persist an idempotent VPN service draft; it does not provision a live VPN account.
 - `POST /api/v1/admin/nodes/:id/rotate-token`: revoke the previous Agent token and issue a one-time replacement.
 - `POST /api/v1/admin/nodes/{nodeId}/rotate-token`: revokes the previous node token and displays a replacement once.
-- `GET/POST /api/v1/admin/service-drafts`: stores and lists non-provisioning Easy Builder drafts with idempotency protection.
+- `GET/POST /api/v1/admin/service-drafts`: stores and lists non-provisioning Easy Builder drafts; each idempotency key is bound to a payload hash and reuse with different values returns HTTP 409.
 - `POST /api/v1/agent/nodes/{nodeId}/heartbeat`: token-authenticated read-only inventory and metrics submission.
 
 The frontend API base URL must be configured explicitly with `VITE_API_BASE_URL`. It defaults to UI-preview mode when unset, so an un-deployed Worker is never silently treated as connected.
