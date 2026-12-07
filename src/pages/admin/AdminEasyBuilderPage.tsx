@@ -4,7 +4,7 @@ import { AdminShell } from './AdminShell';
 import { callWorkersApi, WORKERS_ENDPOINTS } from '../../services/apiClient';
 
 const engineOptions = [
-  { id: 'auto', name: 'انتخاب هوشمند ACCESS', detail: 'پیشنهاد هسته بر اساس سازگاری نود', tag: 'پیشنهادی' },
+  { id: 'auto', name: 'انتخاب پیشنهادی ACCESS', detail: 'فعلاً فقط ثبت انتخاب؛ تخصیص خودکار تا تکمیل آداپتورهای واقعی فعال نیست', tag: 'پیشنهادی' },
   { id: 'xray', name: 'Xray', detail: 'آداپتور بومی ACCESS؛ فعلاً فقط کشف و اعتبارسنجی پیکربندی، بدون ساخت اشتراک واقعی', tag: 'در حال توسعه' },
   { id: 'sing-box', name: 'sing-box', detail: 'فعلاً فقط کشف و اعتبارسنجی پیکربندی؛ مدیریت اشتراک هنوز پیاده‌سازی نشده', tag: 'در حال توسعه' },
   { id: 'wireguard', name: 'WireGuard', detail: 'VPN مستقل مبتنی بر Peer', tag: 'به‌زودی' },
@@ -104,20 +104,33 @@ export function AdminEasyBuilderPage() {
     return () => { active = false; };
   }, []);
 
-  function getEngineReadiness(engineId: string): { ready: boolean; detail: string } {
+  function getEngineReadiness(engineId: string): { ready: boolean; detected: boolean; detail: string } {
     const onlineNodeIds = new Set(nodeInventory.filter((node) => node.status === 'online').map((node) => node.id));
     const matches = engineInventory.filter((item) => item.engine_id === engineId && onlineNodeIds.has(item.node_id));
-    const valid = matches.find((item) => {
-      let capabilities: string[] = [];
-      try {
-        const parsed: unknown = JSON.parse(item.capabilities_json ?? '[]');
-        if (Array.isArray(parsed)) capabilities = parsed.filter((value): value is string => typeof value === 'string');
-      } catch { /* malformed inventory is not trusted */ }
-      return item.state === 'running' && capabilities.includes('config-validation:valid');
-    });
-    if (valid) return { ready: true, detail: `روی نود ${nodeInventory.find((node) => node.id === valid.node_id)?.name ?? 'ثبت‌شده'} شناسایی و پیکربندی معتبر گزارش شده؛ عملیات ساخت هنوز غیرفعال است.` };
-    if (matches.length) return { ready: false, detail: 'هسته شناسایی شده، اما اجرا یا اعتبار پیکربندی آن تأیید نشده است.' };
-    return { ready: false, detail: 'هنوز روی هیچ نود متصل‌شده‌ای شناسایی نشده است.' };
+    if (matches.length === 0) {
+      return { ready: false, detected: false, detail: 'هنوز روی هیچ نود آنلاین متصل‌شده‌ای شناسایی نشده است.' };
+    }
+    const nodeName = (nodeId: string) => nodeInventory.find((node) => node.id === nodeId)?.name ?? 'نود ثبت‌شده';
+    if (engineId === 'xray' || engineId === 'sing-box') {
+      const valid = matches.find((item) => {
+        let capabilities: string[] = [];
+        try {
+          const parsed: unknown = JSON.parse(item.capabilities_json ?? '[]');
+          if (Array.isArray(parsed)) capabilities = parsed.filter((value): value is string => typeof value === 'string');
+        } catch { /* malformed inventory is not trusted */ }
+        return item.state === 'running' && capabilities.includes('config-validation:valid');
+      });
+      if (valid) return { ready: true, detected: true, detail: `روی ${nodeName(valid.node_id)} در حال اجرا و پیکربندی معتبر گزارش شده؛ عملیات ساخت هنوز غیرفعال است.` };
+      return { ready: false, detected: true, detail: 'هسته شناسایی شده، اما اجرا یا اعتبار پیکربندی آن تأیید نشده است.' };
+    }
+    const running = matches.find((item) => item.state === 'running');
+    return {
+      ready: false,
+      detected: true,
+      detail: running
+        ? `روی ${nodeName(running.node_id)} در حال اجرا گزارش شده؛ آداپتور مدیریتی ACCESS هنوز آماده نیست.`
+        : 'نرم‌افزار شناسایی شده، اما اجرای آن تأیید نشده و آداپتور مدیریتی هم آماده نیست.',
+    };
   }
 
   const selectedEngine = engineOptions.find((item) => item.id === engine) ?? engineOptions[0];
@@ -198,8 +211,8 @@ export function AdminEasyBuilderPage() {
               <div className="mb-5 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C6F432]/[0.08] text-[#C6F432]"><Layers3 className="h-4 w-4" /></span><div><h2 className="text-sm font-bold text-white">۱. انتخاب هسته</h2><p className="mt-1 text-[10px] text-[#8793A5]">اگر مطمئن نیستی، انتخاب هوشمند را بگذار.</p></div></div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {engineOptions.map((item) => {
-                  const readiness = item.id === 'xray' || item.id === 'sing-box' ? getEngineReadiness(item.id) : null;
-                  const tag = readiness ? (readiness.ready ? 'شناسایی‌شده؛ Provision غیرفعال' : 'تأییدنشده') : item.tag;
+                  const readiness = item.id === 'auto' ? null : getEngineReadiness(item.id);
+                  const tag = readiness ? (readiness.ready ? 'پیکربندی معتبر؛ Provision غیرفعال' : readiness.detected ? 'شناسایی‌شده؛ آداپتور آماده نیست' : item.tag) : item.tag;
                   return <button key={item.id} type="button" onClick={() => { setEngine(item.id); setReview(false); resetDraft(); }} className={`rounded-xl border p-3 text-right transition-all ${engine === item.id ? 'border-[#C6F432]/45 bg-[#C6F432]/[0.07] shadow-[inset_0_0_25px_rgba(198,244,50,.035)]' : 'border-white/[0.08] bg-black/15 hover:border-white/20'}`}>
                     <span className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-[#F1F5F9]">{item.name}</span>{engine === item.id ? <Check className="h-4 w-4 text-[#C6F432]" /> : <span className="rounded-full bg-white/[0.05] px-2 py-1 text-[9px] text-[#9AA5B5]">{tag}</span>}</span>
                     <span className="mt-1 block text-[10px] leading-5 text-[#8491A4]">{item.detail}</span>
