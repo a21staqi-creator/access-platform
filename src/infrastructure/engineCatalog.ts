@@ -26,7 +26,7 @@ export interface EngineDescriptor {
  * the adapter passes lifecycle, security, accounting and recovery tests.
  */
 export const engineCatalog: readonly EngineDescriptor[] = [
-  { id: 'xray', name: 'Xray', kind: 'موتور چندپروتکلی', lifecycle: 'adapter-development', description: 'هدف نخست سازگاری با زیرساخت فعلی PasarGuard؛ وضعیت نصب و API باید از نود بررسی شود.', managementMode: 'provider-adapter' },
+  { id: 'xray', name: 'Xray', kind: 'موتور چندپروتکلی', lifecycle: 'adapter-development', description: 'موتور مستقل ACCESS؛ آداپتور بومی باید کشف نسخه، اعتبارسنجی، مدیریت سرویس و چرخه کاربر را پیاده‌سازی کند.', managementMode: 'provider-adapter' },
   { id: 'sing-box', name: 'sing-box', kind: 'پلتفرم چندپروتکلی', lifecycle: 'planned', description: 'آداپتور مستقل با قابلیت‌های واقعی و نسخه‌بندی‌شده؛ خروجی کلاینت به‌تنهایی نشانه اجرای سرور نیست.', managementMode: 'provider-adapter' },
   { id: 'openvpn', name: 'OpenVPN', kind: 'VPN مستقل', lifecycle: 'planned', description: 'مدیریت اختصاصی حساب‌ها، گواهی‌ها و وضعیت سرویس از طریق رابط پشتیبانی‌شده پیاده‌سازی.', managementMode: 'provider-adapter' },
   { id: 'wireguard', name: 'WireGuard', kind: 'VPN مستقل مبتنی بر Peer', lifecycle: 'planned', description: 'مدیریت اختصاصی Peerها و وضعیت تونل؛ کلیدهای خصوصی فقط در مخزن اسرار سمت سرور نگهداری می‌شوند.', managementMode: 'provider-adapter' },
