@@ -195,13 +195,6 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
       'INSERT INTO infra_engine_inventory(id,node_id,engine_id,implementation,version,state,capabilities_json,observed_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(node_id,engine_id) DO UPDATE SET implementation=excluded.implementation,version=excluded.version,state=excluded.state,capabilities_json=excluded.capabilities_json,observed_at=excluded.observed_at'
     ).bind(crypto.randomUUID(), nodeId, engineId, safeText(engine.implementation, 100), safeText(engine.version, 80), state, JSON.stringify(capabilities), now).run();
   }
-  if (engines.length === 0) {
-    await env.DB.prepare('DELETE FROM infra_engine_inventory WHERE node_id=?').bind(nodeId).run();
-  } else {
-    const placeholders = engines.map(() => '?').join(',');
-    await env.DB.prepare(`DELETE FROM infra_engine_inventory WHERE node_id=? AND engine_id NOT IN (${placeholders})`)
-      .bind(nodeId, ...engines.map((engine) => String(engine.engineId))).run();
-  }
   const metrics = body.metrics ?? {};
   const memoryTotal = numberOrNull(metrics.memoryTotalBytes, 1, 1e15);
   const diskTotal = numberOrNull(metrics.diskTotalBytes, 1, 1e15);
@@ -218,7 +211,6 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
     numberOrNull(metrics.uptimeSeconds, 0, 1e12),
   ).run();
   await env.DB.prepare('UPDATE infra_node_credentials SET last_used_at=datetime(\'now\') WHERE node_id=? AND revoked_at IS NULL').bind(nodeId).run();
-  await env.DB.prepare("DELETE FROM infra_node_metrics WHERE node_id=? AND observed_at < datetime('now','-30 days')").bind(nodeId).run();
   return json({ data: { accepted: true, receivedAt } });
 }
 
