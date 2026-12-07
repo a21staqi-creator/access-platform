@@ -69,7 +69,7 @@ export function AdminInfrastructurePage() {
               </div>
               <div className="inline-flex items-start gap-2.5 rounded-xl border border-amber-300/20 bg-amber-300/[0.055] px-3.5 py-3 text-xs leading-6 text-amber-100/90">
                 <Activity className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-                <span>اتصال زنده به نود هنوز پیکربندی نشده است؛ هیچ داده‌ای به‌صورت ساختگی آنلاین نمایش داده نمی‌شود.</span>
+                <span>اطلاعات زنده پس از ثبت نود و دریافت گزارش Agent نمایش داده می‌شود؛ وضعیت ساختگی نداریم.</span>
               </div>
             </div>
             <InfrastructureVisual />
