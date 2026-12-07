@@ -7,7 +7,8 @@ const exec = promisify(execFile);
 const API_BASE_URL = (process.env.ACCESS_API_URL ?? '').replace(/\/$/, '');
 const NODE_ID = process.env.ACCESS_NODE_ID ?? '';
 const TOKEN = process.env.ACCESS_AGENT_TOKEN ?? '';
-const INTERVAL_MS = Math.max(30_000, Number(process.env.ACCESS_AGENT_INTERVAL_MS ?? 60_000));
+const requestedInterval = Number(process.env.ACCESS_AGENT_INTERVAL_MS ?? 60_000);
+const INTERVAL_MS = Number.isFinite(requestedInterval) ? Math.min(600_000, Math.max(30_000, requestedInterval)) : 60_000;
 
 if (!API_BASE_URL.startsWith('https://') || !NODE_ID || !TOKEN) {
   throw new Error('ACCESS_API_URL (HTTPS), ACCESS_NODE_ID and ACCESS_AGENT_TOKEN are required.');
