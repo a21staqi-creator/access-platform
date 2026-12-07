@@ -67,6 +67,18 @@ access-platform/
 
 ---
 
+## Public install path (read-only node telemetry)
+
+After the repository is made public and the ACCESS API is deployed, a Linux node can enroll with the interactive installer below. Run it on the target Debian/Ubuntu VPS (Termux users can SSH into the VPS first). The installer requires Node.js 20+, Git and systemd; it creates a dedicated unprivileged service account and stores the one-time token in a root-owned, service-readable file.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/a21staqi-creator/access-platform/main/scripts/install-readonly-agent.sh | sudo bash
+```
+
+The installer prompts for the API URL, node ID and token without echoing the token. Review the script before running it. It installs only the read-only telemetry Agent; it does not install or configure VPN engines, firewall rules, tunnels, or customer connectivity. This command is not a self-hosted installation of the Cloudflare Pages/Workers control plane.
+
+---
+
 ## Infrastructure API Foundation
 
 The Worker currently provides cookie-session login/me/logout, admin-only node registration and token rotation, authenticated read-only Agent heartbeats, infrastructure inventory, and persisted Easy Builder drafts. Draft idempotency keys are bound to a normalized payload hash; reusing a key with changed values is rejected. The Linux Agent is read-only: it reports bounded host/engine inventory and metrics and performs native read-only Xray/sing-box configuration checks. It does not install software, accept remote shell commands, or modify VPN services.
