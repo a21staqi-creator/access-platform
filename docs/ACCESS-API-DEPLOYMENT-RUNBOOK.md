@@ -36,6 +36,37 @@ npx wrangler deploy --config wrangler.toml
 
 Deployment requires an authenticated Cloudflare account and the correct D1 database ID. This repository change does not deploy or mutate any VPS.
 
+## First administrator bootstrap
+
+After applying migrations, generate a password hash on a trusted local machine:
+
+```bash
+node scripts/hash-admin-password.mjs
+```
+
+The password is entered without terminal echo. Keep the generated hash private enough to avoid accidental disclosure, and never store the plaintext password in SQL or Git.
+
+Insert the first administrator directly into D1 using a unique email and the generated hash:
+
+```sql
+INSERT INTO users (
+  id, full_name, organization, email, phone, password_hash,
+  role, email_verified, status
+) VALUES (
+  'REPLACE_WITH_RANDOM_UUID',
+  'ACCESS Administrator',
+  'ACCESS',
+  'REPLACE_WITH_ADMIN_EMAIL',
+  '',
+  'REPLACE_WITH_PBKDF2_HASH',
+  'admin',
+  1,
+  'active'
+);
+```
+
+Execute this statement using an authenticated operator session and the Wrangler D1 command for the configured database. Do not expose the database credentials or administrator password. Remove any temporary SQL file after use.
+
 ## Authentication
 - Admin API uses the `HttpOnly; Secure; SameSite=None` `access_session` cookie and validates its SHA-256 token hash against D1.
 - Password hashes use `pbkdf2$iterations$base64-salt$base64-derived-key` with SHA-256. Password verification accepts 100,000–600,000 iterations.
