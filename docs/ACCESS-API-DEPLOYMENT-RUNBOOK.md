@@ -15,20 +15,6 @@ The API currently provides health, cookie-session login/me/logout, administrator
 4. Ensure the frontend uses an API hostname under the same registrable site as the frontend where possible. Cross-site cookie restrictions can block session cookies on default `workers.dev` domains.
 5. Review the initial schema and take a backup if attaching to an existing database.
 
-## PasarGuard connection verification
-
-Configure these as Cloudflare Worker secrets (never as `VITE_*` variables, in D1, or in Git):
-
-```bash
-npx wrangler secret put PASARGUARD_BASE_URL
-npx wrangler secret put PASARGUARD_USERNAME
-npx wrangler secret put PASARGUARD_PASSWORD
-```
-
-`PASARGUARD_BASE_URL` must be the HTTPS origin only, for example `https://panel.example.com:8000`, without a path, query, or embedded credentials. The Worker uses the documented OAuth password-token endpoint `POST /api/admin/token`, then verifies the authenticated administrator with `GET /api/admin`. The short-lived access token exists only in request memory and is never returned to the browser or persisted. The admin UI's connection test is read-only; it does not create, edit, or delete PasarGuard users.
-
-Do not configure the secret values until the exact existing PasarGuard domain and version have been checked. Use a dedicated least-privilege PasarGuard account if the installed version supports the required permissions. Test against a backup/staging instance before enabling any future provisioning operations.
-
 ## Apply migrations
 ```bash
 npx wrangler d1 migrations apply access-platform-db --remote
@@ -104,7 +90,6 @@ Execute this statement using an authenticated operator session and the Wrangler 
 
 The frontend API base URL must be configured explicitly with `VITE_API_BASE_URL`. It defaults to UI-preview mode when unset, so an un-deployed Worker is never silently treated as connected.
 
-- `POST /api/v1/admin/pasarguard/connection`: administrator-only, read-only authentication check against the configured PasarGuard instance.
 
 ## Node enrollment and heartbeat contract
 1. An authenticated administrator creates a node with `POST /api/v1/admin/nodes`.
