@@ -1,0 +1,51 @@
+name: Bootstrap ACCESS Administrator
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: Administrator email address
+        required: true
+        type: string
+      full_name:
+        description: Administrator display name
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: access-admin-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    name: Create the first administrator if none exists
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare one-time password hash
+        run: node scripts/bootstrap-admin.mjs
+        env:
+          ACCESS_ADMIN_EMAIL: ${{ inputs.email }}
+          ACCESS_ADMIN_NAME: ${{ inputs.full_name }}
+          ACCESS_ADMIN_PASSWORD: ${{ secrets.ACCESS_ADMIN_PASSWORD }}
+
+      - name: Insert administrator into ACCESS D1
+        run: npx --yes wrangler@4 d1 execute access-control-center-db --remote --file=.access-admin-bootstrap.sql
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "2d50b1ad8819f88af7566f306bec89bc"
+
+      - name: Remove temporary SQL
+        if: always()
+        run: rm -f .access-admin-bootstrap.sql
