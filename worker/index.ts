@@ -6,7 +6,7 @@ interface D1PreparedStatement {
   run(): Promise<D1Result>;
 }
 interface D1Database { prepare(query: string): D1PreparedStatement; }
-interface Env { DB: D1Database; FRONTEND_ORIGINS: string; BOT_TOKEN?: string; BOT_ADMIN_CHAT_ID?: string; }
+interface Env { DB: D1Database; FRONTEND_ORIGINS: string; BOT_TOKEN?: string; BOT_ADMIN_CHAT_ID?: string; CARD_NUMBER?: string; CARD_HOLDER?: string; }
 interface AdminSession { user_id: string; role: string; status: string; }
 interface NodeCredential { node_id: string; revoked_at: string | null; node_status: string; }
 
@@ -320,56 +320,86 @@ const OFFICIAL_VPN_PLANS = [
 ] as const;
 
 async function handleVpnWebOrder(request: Request, env: Env, path: string): Promise<Response | null> {
-  if (path === '/api/v1/vpn/plans' && request.method === 'GET') {
-    return json({ data: { plans: OFFICIAL_VPN_PLANS } });
-  }
-  if (path !== '/api/v1/vpn/orders' || request.method !== 'POST') return null;
+  if (path === '/api/v1/vpn/plans' && request.method === 'GET') return json({ data: { plans: OFFICIAL_VPN_PLANS } });
   const origin = request.headers.get('Origin') ?? '';
-  const allowedOrigins = env.FRONTEND_ORIGINS.split(',').map((value) => value.trim()).filter(Boolean);
-  if (!origin || !allowedOrigins.includes(origin)) return json({ error: 'مبدأ ثبت سفارش مجاز نیست.' }, 403);
-  if (!env.BOT_TOKEN || !env.BOT_ADMIN_CHAT_ID) {
-    return json({ error: 'اتصال ربات هنوز پیکربندی نشده است؛ لطفاً کمی بعد دوباره تلاش کنید.' }, 503);
+  const allowed = env.FRONTEND_ORIGINS.split(',').map((v) => v.trim()).filter(Boolean);
+  if (path === '/api/v1/vpn/orders' && request.method === 'POST') {
+    if (!origin || !allowed.includes(origin)) return json({ error: 'مبدأ ثبت سفارش مجاز نیست.' }, 403);
+    const body = await readJson<{planId?:unknown;fullName?:unknown;telegramUsername?:unknown;phone?:unknown;note?:unknown}>(request);
+    const plan = OFFICIAL_VPN_PLANS.find((p) => p.id === safeText(body?.planId, 20));
+    const fullName = safeText(body?.fullName, 80);
+    const username = safeText(body?.telegramUsername, 40).replace(/^@/, '');
+    if (!plan || fullName.length < 2 || !/^[A-Za-z0-9_]{5,32}$/.test(username)) return json({ error: 'اطلاعات سفارش معتبر نیست.' }, 400);
+    if (!env.CARD_NUMBER || !env.CARD_HOLDER) return json({ error: 'اطلاعات کارت پرداخت هنوز در تنظیمات امن سرور ثبت نشده است.' }, 503);
+    const id = crypto.randomUUID();
+    const publicId = id.replace(/-/g, '').slice(0, 10).toUpperCase();
+    const customerToken = randomToken();
+    const adminToken = randomToken();
+    await env.DB.prepare('INSERT INTO limoovpn_orders(id,public_id,plan_id,plan_gb,amount_toman,full_name,telegram_username,phone,note,customer_token_hash,admin_token_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(id, publicId, plan.id, plan.gb, plan.price, fullName, username, safeText(body?.phone,32), safeText(body?.note,240), await sha256(customerToken), await sha256(adminToken)).run();
+    return json({ data: { orderId: publicId, customerToken, amount: plan.price, planGb: plan.gb, cardNumber: env.CARD_NUMBER, cardHolder: env.CARD_HOLDER } }, 201);
   }
-  const body = await readJson<{ planId?: unknown; fullName?: unknown; telegramUsername?: unknown; phone?: unknown; note?: unknown }>(request);
-  const planId = safeText(body?.planId, 20);
-  // Validate against the same server-side official price list shown on the website.
-  // Order submission no longer depends on the bot catalog endpoint being reachable.
-  const plan = OFFICIAL_VPN_PLANS.find((item) => item.id === planId);
-  const fullName = safeText(body?.fullName, 80);
-  const username = safeText(body?.telegramUsername, 40).replace(/^@/, '');
-  const phone = safeText(body?.phone, 32);
-  const note = safeText(body?.note, 240);
-  if (!plan || fullName.length < 2 || !/^[A-Za-z0-9_]{5,32}$/.test(username)) {
-    return json({ error: 'نام، نام کاربری تلگرام یا بسته انتخابی معتبر نیست.' }, 400);
+  const receiptMatch = path.match(/^\/api\/v1\/vpn\/orders\/([A-Z0-9]+)\/receipt$/);
+  if (receiptMatch && request.method === 'POST') {
+    if (!origin || !allowed.includes(origin)) return json({ error: 'مبدأ درخواست مجاز نیست.' }, 403);
+    if (!env.BOT_TOKEN || !env.BOT_ADMIN_CHAT_ID) return json({ error: 'اتصال ربات مدیر پیکربندی نشده است.' }, 503);
+    const form = await request.formData();
+    const token = safeText(form.get('token'), 128);
+    const receipt = form.get('receipt');
+    if (!(receipt instanceof File) || receipt.size < 1 || receipt.size > 5 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(receipt.type)) return json({ error: 'رسید باید تصویر JPG، PNG یا WEBP و حداکثر ۵ مگابایت باشد.' }, 400);
+    const order = await env.DB.prepare('SELECT * FROM limoovpn_orders WHERE public_id=? AND customer_token_hash=? LIMIT 1').bind(receiptMatch[1], await sha256(token)).first<Record<string,unknown>>();
+    if (!order) return json({ error: 'سفارش یا کد پیگیری معتبر نیست.' }, 404);
+    if (order.status !== 'awaiting_receipt' && order.status !== 'rejected') return json({ error: 'رسید این سفارش قبلاً ارسال شده یا در حال بررسی است.' }, 409);
+    const adminToken = randomToken();
+    await env.DB.prepare('UPDATE limoovpn_orders SET admin_token_hash=?,updated_at=datetime(\'now\') WHERE id=?').bind(await sha256(adminToken), order.id).run();
+    const reviewUrl = new URL('/api/v1/vpn/admin-review', request.url);
+    reviewUrl.searchParams.set('token', adminToken);
+    const caption = ['🍋 <b>رسید پرداخت جدید LIMOOVPN</b>','کد سفارش: <code>'+escapeTelegramHtml(String(order.public_id))+'</code>','بسته: <b>'+Number(order.plan_gb)+' گیگابایت</b>','مبلغ: <b>'+Number(order.amount_toman).toLocaleString('fa-IR')+' تومان</b>','نام: '+escapeTelegramHtml(String(order.full_name)),'تلگرام: @'+escapeTelegramHtml(String(order.telegram_username)),order.phone ? 'تماس: '+escapeTelegramHtml(String(order.phone)) : '',order.note ? 'توضیحات: '+escapeTelegramHtml(String(order.note)) : ''].filter(Boolean).join('\n');
+    const data = new FormData();
+    data.set('chat_id', env.BOT_ADMIN_CHAT_ID);
+    data.set('photo', receipt, 'receipt.'+(receipt.type === 'image/png' ? 'png' : receipt.type === 'image/webp' ? 'webp' : 'jpg'));
+    data.set('caption', caption);
+    data.set('parse_mode', 'HTML');
+    data.set('reply_markup', JSON.stringify({ inline_keyboard: [[{ text: 'بررسی و تأیید / رد سفارش', url: reviewUrl.toString() }]] }));
+    const sent = await fetch('https://api.telegram.org/bot'+env.BOT_TOKEN+'/sendPhoto', { method: 'POST', body: data });
+    const result = await sent.json().catch(() => ({})) as {ok?:boolean};
+    if (!sent.ok || !result.ok) return json({ error: 'ارسال رسید به تلگرام ناموفق بود؛ دوباره تلاش کنید.' }, 502);
+    await env.DB.prepare(\"UPDATE limoovpn_orders SET status='awaiting_review',updated_at=datetime('now') WHERE id=?\").bind(order.id).run();
+    return json({ data: { status: 'awaiting_review', message: 'رسید برای مدیر ارسال شد و در انتظار بررسی است.' } });
   }
-  const orderId = crypto.randomUUID();
-  const shortId = orderId.replace(/-/g, '').slice(0, 8).toUpperCase();
-  const amount = plan.price.toLocaleString('fa-IR');
-  const message = [
-    '🍋 <b>سفارش جدید LIMOOVPN از سایت ACCESS</b>',
-    '━━━━━━━━━━━━━━━━━━',
-    `🧾 کد سفارش: <code>${shortId}</code>`,
-    `📦 بسته: <b>${plan.gb} گیگابایت</b>`,
-    `💳 مبلغ: <b>${amount} تومان</b>`,
-    `👤 نام: ${escapeTelegramHtml(fullName)}`,
-    `🔗 تلگرام: @${escapeTelegramHtml(username)}`,
-    phone ? `📱 تماس: ${escapeTelegramHtml(phone)}` : '',
-    note ? `📝 توضیحات: ${escapeTelegramHtml(note)}` : '',
-    '',
-    'وضعیت: <b>در انتظار بررسی و هماهنگی پرداخت</b>',
-  ].filter(Boolean).join('\n');
-  const telegramResponse = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: env.BOT_ADMIN_CHAT_ID, text: message, parse_mode: 'HTML', disable_web_page_preview: true }),
-  });
-  const telegramResult = await telegramResponse.json().catch(() => ({})) as { ok?: boolean };
-  if (!telegramResponse.ok || !telegramResult.ok) {
-    return json({ error: 'ارسال سفارش به ربات ناموفق بود. لطفاً دوباره تلاش کنید.' }, 502);
+  const statusMatch = path.match(/^\/api\/v1\/vpn\/orders\/([A-Z0-9]+)$/);
+  if (statusMatch && request.method === 'GET') {
+    const token = new URL(request.url).searchParams.get('token') || '';
+    const order = await env.DB.prepare('SELECT public_id,plan_gb,amount_toman,status,delivery_started_at FROM limoovpn_orders WHERE public_id=? AND customer_token_hash=? LIMIT 1').bind(statusMatch[1], await sha256(token)).first<Record<string,unknown>>();
+    if (!order) return json({ error: 'سفارش یا کد پیگیری معتبر نیست.' }, 404);
+    const started = order.delivery_started_at ? Date.parse(String(order.delivery_started_at).replace(' ','T')+'Z') : null;
+    const remaining = started === null ? null : Math.max(0, 600-Math.floor((Date.now()-started)/1000));
+    return json({ data: { orderId: order.public_id, planGb: order.plan_gb, amount: order.amount_toman, status: order.status, remainingSeconds: remaining } });
   }
-  return json({ data: { orderId: shortId, message: 'سفارش با موفقیت برای مدیر ارسال شد. ادامه پرداخت پس از بررسی در تلگرام هماهنگ می‌شود.' } }, 201);
+  if (path === '/api/v1/vpn/admin-review' && request.method === 'GET') {
+    const token = new URL(request.url).searchParams.get('token') || '';
+    const order = await env.DB.prepare('SELECT public_id,plan_gb,amount_toman,full_name,status FROM limoovpn_orders WHERE admin_token_hash=? LIMIT 1').bind(await sha256(token)).first<Record<string,unknown>>();
+    if (!order) return new Response('لینک بررسی نامعتبر است.', {status:404});
+    const html = '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>بررسی سفارش</title><body style="background:#080d15;color:#edf2f7;font-family:Tahoma;padding:24px"><main style="max-width:520px;margin:8vh auto;background:#111a27;border:1px solid #334155;border-radius:22px;padding:24px"><h2 style="color:#c6f432">بررسی سفارش Limoovpn</h2><p>کد: <b>'+escapeTelegramHtml(String(order.public_id))+'</b></p><p>نام: '+escapeTelegramHtml(String(order.full_name))+'</p><p>بسته: '+Number(order.plan_gb)+' گیگابایت</p><p>مبلغ: '+Number(order.amount_toman).toLocaleString('fa-IR')+' تومان</p><p>وضعیت: '+escapeTelegramHtml(String(order.status))+'</p><div style="display:flex;gap:12px"><button onclick="act(\'approve\')">تأیید پرداخت</button><button onclick="act(\'reject\')">رد رسید</button></div><p id="out"></p></main><script>async function act(decision){const o=document.getElementById("out");o.textContent="در حال ثبت…";try{const r=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:"'+token+'",decision})});const j=await r.json();o.textContent=j.data?.message||j.error||"خطا";}catch(e){o.textContent="خطا در ارتباط";}}</script></body></html>';
+    return new Response(html, {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+  }
+  if (path === '/api/v1/vpn/admin-review' && request.method === 'POST') {
+    const body = await readJson<{token?:unknown;decision?:unknown}>(request);
+    const token = safeText(body?.token,128);
+    const decision = safeText(body?.decision,10);
+    if (!token || !['approve','reject'].includes(decision)) return json({error:'درخواست معتبر نیست.'},400);
+    const order = await env.DB.prepare('SELECT id,status FROM limoovpn_orders WHERE admin_token_hash=? LIMIT 1').bind(await sha256(token)).first<{id:string;status:string}>();
+    if (!order) return json({error:'لینک بررسی نامعتبر است.'},404);
+    if (order.status !== 'awaiting_review') return json({error:'این سفارش قبلاً بررسی شده است.'},409);
+    if (decision === 'approve') {
+      await env.DB.prepare(\"UPDATE limoovpn_orders SET status='approved',delivery_started_at=datetime('now'),updated_at=datetime('now') WHERE id=?\").bind(order.id).run();
+      return json({data:{message:'پرداخت تأیید شد؛ تایمر ۱۰ دقیقه‌ای تحویل شروع شد.'}});
+    }
+    await env.DB.prepare(\"UPDATE limoovpn_orders SET status='rejected',updated_at=datetime('now') WHERE id=?\").bind(order.id).run();
+    return json({data:{message:'رسید رد شد؛ مشتری می‌تواند رسید معتبر دیگری ارسال کند.'}});
+  }
+  return null;
 }
-
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
