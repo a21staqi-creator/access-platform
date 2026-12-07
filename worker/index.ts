@@ -6,7 +6,7 @@ interface D1PreparedStatement {
   run(): Promise<D1Result>;
 }
 interface D1Database { prepare(query: string): D1PreparedStatement; }
-interface Env { DB: D1Database; FRONTEND_ORIGINS: string; }
+interface Env { DB: D1Database; FRONTEND_ORIGINS: string; BOT_TOKEN?: string; BOT_ADMIN_CHAT_ID?: string; }
 interface AdminSession { user_id: string; role: string; status: string; }
 interface NodeCredential { node_id: string; revoked_at: string | null; node_status: string; }
 
@@ -304,6 +304,66 @@ async function handleAdmin(request: Request, env: Env, path: string): Promise<Re
   return json({ error: 'مسیر مدیریتی پیدا نشد.' }, 404);
 }
 
+
+const VPN_WEB_PLANS = [
+  { id: 'vpn10', gb: 10, price: 40000 },
+  { id: 'vpn20', gb: 20, price: 75000 },
+  { id: 'vpn30', gb: 30, price: 110000 },
+  { id: 'vpn50', gb: 50, price: 180000 },
+  { id: 'vpn100', gb: 100, price: 350000 },
+  { id: 'vpn200', gb: 200, price: 680000 },
+  { id: 'vpn300', gb: 300, price: 990000 },
+  { id: 'vpn400', gb: 400, price: 1280000 },
+];
+function escapeTelegramHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
+}
+async function handleVpnWebOrder(request: Request, env: Env, path: string): Promise<Response | null> {
+  if (path === '/api/v1/vpn/plans' && request.method === 'GET') {
+    return json({ data: { plans: VPN_WEB_PLANS } });
+  }
+  if (path !== '/api/v1/vpn/orders' || request.method !== 'POST') return null;
+  if (!env.BOT_TOKEN || !env.BOT_ADMIN_CHAT_ID) {
+    return json({ error: 'اتصال ربات هنوز پیکربندی نشده است؛ لطفاً کمی بعد دوباره تلاش کنید.' }, 503);
+  }
+  const body = await readJson<{ planId?: unknown; fullName?: unknown; telegramUsername?: unknown; phone?: unknown; note?: unknown }>(request);
+  const planId = safeText(body?.planId, 20);
+  const plan = VPN_WEB_PLANS.find((item) => item.id === planId);
+  const fullName = safeText(body?.fullName, 80);
+  const username = safeText(body?.telegramUsername, 40).replace(/^@/, '');
+  const phone = safeText(body?.phone, 32);
+  const note = safeText(body?.note, 240);
+  if (!plan || fullName.length < 2 || !/^[A-Za-z0-9_]{5,32}$/.test(username)) {
+    return json({ error: 'نام، نام کاربری تلگرام یا بسته انتخابی معتبر نیست.' }, 400);
+  }
+  const orderId = crypto.randomUUID();
+  const shortId = orderId.replace(/-/g, '').slice(0, 8).toUpperCase();
+  const amount = plan.price.toLocaleString('fa-IR');
+  const message = [
+    '🍋 <b>سفارش جدید LIMOOVPN از سایت ACCESS</b>',
+    '━━━━━━━━━━━━━━━━━━',
+    `🧾 کد سفارش: <code>${shortId}</code>`,
+    `📦 بسته: <b>${plan.gb} گیگابایت</b>`,
+    `💳 مبلغ: <b>${amount} تومان</b>`,
+    `👤 نام: ${escapeTelegramHtml(fullName)}`,
+    `🔗 تلگرام: @${escapeTelegramHtml(username)}`,
+    phone ? `📱 تماس: ${escapeTelegramHtml(phone)}` : '',
+    note ? `📝 توضیحات: ${escapeTelegramHtml(note)}` : '',
+    '',
+    'وضعیت: <b>در انتظار بررسی و هماهنگی پرداخت</b>',
+  ].filter(Boolean).join('\n');
+  const telegramResponse = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: env.BOT_ADMIN_CHAT_ID, text: message, parse_mode: 'HTML', disable_web_page_preview: true }),
+  });
+  const telegramResult = await telegramResponse.json<{ ok?: boolean }>().catch(() => ({}));
+  if (!telegramResponse.ok || !telegramResult.ok) {
+    return json({ error: 'ارسال سفارش به ربات ناموفق بود. لطفاً دوباره تلاش کنید.' }, 502);
+  }
+  return json({ data: { orderId: shortId, message: 'سفارش با موفقیت برای مدیر ارسال شد. ادامه پرداخت پس از بررسی در تلگرام هماهنگ می‌شود.' } }, 201);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -323,7 +383,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     let response: Response;
     try {
-      const authResponse = await handleAuth(request, env, url.pathname);
+      const vpnOrderResponse = await handleVpnWebOrder(request, env, url.pathname);\n      if (vpnOrderResponse) {\n        response = vpnOrderResponse;\n      } else {\n      const authResponse = await handleAuth(request, env, url.pathname);
       if (authResponse) {
         response = authResponse;
       } else {
