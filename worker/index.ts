@@ -218,6 +218,42 @@ async function handleAdmin(request: Request, env: Env, path: string): Promise<Re
     return json({ data: { nodes: nodes.results ?? [], engines: engines.results ?? [] } });
   }
 
+  if (path === '/api/v1/admin/service-drafts' && request.method === 'GET') {
+    const drafts = await env.DB.prepare(
+      'SELECT id,name,engine_id,traffic_limit_gb,validity_days,device_limit,state,created_at FROM vpn_service_drafts ORDER BY created_at DESC LIMIT 100'
+    ).all();
+    return json({ data: { drafts: drafts.results ?? [] } });
+  }
+
+  if (path === '/api/v1/admin/service-drafts' && request.method === 'POST') {
+    const body = await readJson<{
+      name?: unknown; engineId?: unknown; trafficLimitGb?: unknown;
+      validityDays?: unknown; deviceLimit?: unknown; idempotencyKey?: unknown;
+    }>(request);
+    const name = safeText(body?.name, 60);
+    const engineId = String(body?.engineId ?? '');
+    const traffic = Number(body?.trafficLimitGb);
+    const days = Number(body?.validityDays);
+    const devices = Number(body?.deviceLimit);
+    const key = safeText(body?.idempotencyKey, 80);
+    if (name.length < 2 || !ENGINE_IDS.has(engineId) && engineId !== 'auto' ||
+        !Number.isInteger(traffic) || traffic < 1 || traffic > 10000 ||
+        !Number.isInteger(days) || days < 1 || days > 3650 ||
+        !Number.isInteger(devices) || devices < 1 || devices > 20 ||
+        !/^[a-zA-Z0-9-]{12,80}$/.test(key)) {
+      return json({ error: 'تنظیمات پیش‌نویس معتبر نیست.' }, 400);
+    }
+    const existing = await env.DB.prepare('SELECT id FROM vpn_service_drafts WHERE created_by=? AND idempotency_key=?')
+      .bind(session.user_id, key).first<{ id: string }>();
+    if (existing) return json({ data: { id: existing.id, state: 'draft', reused: true } });
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      'INSERT INTO vpn_service_drafts(id,created_by,name,engine_id,traffic_limit_gb,validity_days,device_limit,idempotency_key) VALUES(?,?,?,?,?,?,?,?)'
+    ).bind(id, session.user_id, name, engineId, traffic, days, devices, key).run();
+    await audit(env, session.user_id, null, 'service_draft.created', { draftId: id, engineId });
+    return json({ data: { id, state: 'draft', message: 'پیش‌نویس ذخیره شد؛ هنوز اشتراک واقعی ساخته نشده است.' } }, 201);
+  }
+
   if (path === '/api/v1/admin/nodes' && request.method === 'POST') {
     const body = await readJson<{ name?: unknown; region?: unknown }>(request);
     const name = safeText(body?.name, 80);
