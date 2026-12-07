@@ -1,6 +1,6 @@
 import type { AdapterExecutionMode, ApiResponse } from '../types/domain';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || 'https://access-platform-api.a21s-taqi.workers.dev';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || '';
 
 export const WORKERS_ENDPOINTS = {
   // Public catalog & intake
