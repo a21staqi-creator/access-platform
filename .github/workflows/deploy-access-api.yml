@@ -1,0 +1,51 @@
+name: Deploy ACCESS API
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: access-api-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Apply D1 migrations and deploy API
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply ACCESS control-center D1 migrations
+        run: npx --yes wrangler@4 d1 migrations apply access-control-center-db --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "2d50b1ad8819f88af7566f306bec89bc"
+
+      - name: Deploy ACCESS API Worker
+        run: npx --yes wrangler@4 deploy --config wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "2d50b1ad8819f88af7566f306bec89bc"
+
+      - name: Verify API health
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl --fail --silent --show-error https://access-platform-api.a21s-taqi.workers.dev/health; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
