@@ -171,6 +171,8 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
   const engines = body.engines.filter((item): item is Record<string, unknown> =>
     !!item && typeof item === 'object' && ENGINE_IDS.has(String((item as Record<string, unknown>).engineId)));
   if (engines.length !== body.engines.length) return json({ error: 'شناسه یکی از هسته‌ها پشتیبانی نمی‌شود.' }, 400);
+  const engineIds = engines.map((engine) => String(engine.engineId));
+  if (new Set(engineIds).size !== engineIds.length) return json({ error: 'گزارش هسته‌ها دارای شناسه تکراری است.' }, 400);
 
   const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
   const receivedAt = new Date().toISOString();
@@ -201,15 +203,18 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
       .bind(nodeId, ...engines.map((engine) => String(engine.engineId))).run();
   }
   const metrics = body.metrics ?? {};
+  const memoryTotal = numberOrNull(metrics.memoryTotalBytes, 1, 1e15);
+  const diskTotal = numberOrNull(metrics.diskTotalBytes, 1, 1e15);
+  const memoryUsedCandidate = numberOrNull(metrics.memoryUsedBytes, 0, 1e15);
+  const diskUsedCandidate = numberOrNull(metrics.diskUsedBytes, 0, 1e15);
+  const memoryUsed = memoryTotal !== null && memoryUsedCandidate !== null && memoryUsedCandidate <= memoryTotal ? memoryUsedCandidate : null;
+  const diskUsed = diskTotal !== null && diskUsedCandidate !== null && diskUsedCandidate <= diskTotal ? diskUsedCandidate : null;
   await env.DB.prepare(
     'INSERT INTO infra_node_metrics(id,node_id,cpu_percent,memory_used_bytes,memory_total_bytes,disk_used_bytes,disk_total_bytes,uptime_seconds) VALUES(?,?,?,?,?,?,?,?)'
   ).bind(
     crypto.randomUUID(), nodeId,
     numberOrNull(metrics.cpuPercent, 0, 100),
-    numberOrNull(metrics.memoryUsedBytes, 0, 1e15),
-    numberOrNull(metrics.memoryTotalBytes, 1, 1e15),
-    numberOrNull(metrics.diskUsedBytes, 0, 1e15),
-    numberOrNull(metrics.diskTotalBytes, 1, 1e15),
+    memoryUsed, memoryTotal, diskUsed, diskTotal,
     numberOrNull(metrics.uptimeSeconds, 0, 1e12),
   ).run();
   await env.DB.prepare('UPDATE infra_node_credentials SET last_used_at=datetime(\'now\') WHERE node_id=? AND revoked_at IS NULL').bind(nodeId).run();
@@ -289,8 +294,10 @@ async function handleAdmin(request: Request, env: Env, path: string): Promise<Re
     const exists = await env.DB.prepare('SELECT id FROM infra_nodes WHERE id=?').bind(nodeId).first<{ id: string }>();
     if (!exists) return json({ error: 'نود پیدا نشد.' }, 404);
     const enrollmentToken = randomToken();
-    await env.DB.prepare("UPDATE infra_node_credentials SET token_hash=?,created_at=datetime('now'),last_used_at=NULL,revoked_at=NULL WHERE node_id=?")
-      .bind(await sha256(enrollmentToken), nodeId).run();
+    await env.DB.prepare("UPDATE infra_node_credentials SET revoked_at=datetime('now') WHERE node_id=? AND revoked_at IS NULL")
+      .bind(nodeId).run();
+    await env.DB.prepare('INSERT INTO infra_node_credentials(id,node_id,token_hash) VALUES(?,?,?)')
+      .bind(crypto.randomUUID(), nodeId, await sha256(enrollmentToken)).run();
     await audit(env, session.user_id, nodeId, 'node.credential_rotated');
     return json({ data: { enrollmentToken, warning: 'توکن قبلی لغو شد؛ این مقدار فقط یک‌بار نمایش داده می‌شود.' } });
   }
