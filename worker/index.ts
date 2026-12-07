@@ -8,7 +8,7 @@ interface D1PreparedStatement {
 interface D1Database { prepare(query: string): D1PreparedStatement; }
 interface Env { DB: D1Database; FRONTEND_ORIGINS: string; }
 interface AdminSession { user_id: string; role: string; status: string; }
-interface NodeCredential { node_id: string; revoked_at: string | null; }
+interface NodeCredential { node_id: string; revoked_at: string | null; node_status: string; }
 
 const ENGINE_IDS = new Set(['xray','sing-box','openvpn','wireguard','shadowsocks','hysteria2','tuic','ipsec','openconnect']);
 const MAX_BODY_BYTES = 24 * 1024;
@@ -158,9 +158,11 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
   const header = request.headers.get('Authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token || token.length > 512) return json({ error: 'اعتبارنامه Agent نامعتبر است.' }, 401);
-  const credential = await env.DB.prepare('SELECT node_id,revoked_at FROM infra_node_credentials WHERE token_hash=? AND node_id=? LIMIT 1')
-    .bind(await sha256(token), nodeId).first<NodeCredential>();
+  const credential = await env.DB.prepare(
+    'SELECT c.node_id,c.revoked_at,n.status AS node_status FROM infra_node_credentials c JOIN infra_nodes n ON n.id=c.node_id WHERE c.token_hash=? AND c.node_id=? LIMIT 1'
+  ).bind(await sha256(token), nodeId).first<NodeCredential>();
   if (!credential || credential.revoked_at) return json({ error: 'اعتبارنامه Agent لغو شده یا معتبر نیست.' }, 401);
+  if (credential.node_status === 'disabled') return json({ error: 'این نود توسط مدیر غیرفعال شده است.' }, 403);
 
   const body = await readJson<{
     hostname?: unknown; osName?: unknown; agentVersion?: unknown;
