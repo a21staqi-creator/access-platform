@@ -2,7 +2,7 @@
 
 ## Objective
 
-Use `a21staqi-creator/access-panelvpn` (PasargadX) as the functional and UX reference for the VPN control-center surface while retaining ACCESS branding, architecture, security model and existing infrastructure work. This is a porting specification, not permission to copy unsafe implementation details.
+Use `a21staqi-creator/access-panelvpn` (PasargadX) only as a UX and feature-inventory reference. ACCESS is a fully independent VPN control platform with its own API, database, node agent, provider adapters, account lifecycle, and security model. It must not call, authenticate against, import from, or require PasargadX or PasarGuard at runtime. Reimplement desired capabilities natively in ACCESS; do not copy unsafe implementation details.
 
 Reference repository reviewed:
 - `src/App.tsx`
