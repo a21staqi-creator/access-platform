@@ -268,7 +268,7 @@ async function handleAdmin(request: Request, env: Env, path: string): Promise<Re
     return json({ data: { id, name, enrollmentToken, warning: 'این توکن فقط همین یک‌بار نمایش داده می‌شود.' } }, 201);
   }
 
-  const rotate = path.match(/^\\/api\\/v1\\/admin\\/nodes\\/([a-f0-9-]+)\\/rotate-token$/i);
+  const rotate = path.match(/^\/api\/v1\/admin\/nodes\/([a-f0-9-]+)\/rotate-token$/i);
   if (rotate && request.method === 'POST') {
     const nodeId = rotate[1];
     const exists = await env.DB.prepare('SELECT id FROM infra_nodes WHERE id=?').bind(nodeId).first<{ id: string }>();
