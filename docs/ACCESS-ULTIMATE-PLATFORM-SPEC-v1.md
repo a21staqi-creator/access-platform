@@ -1,195 +1,111 @@
-# ACCESS Ultimate Platform — Product & Delivery Specification v1
+# ACCESS VPN Provider & Engine Matrix v1
 
-> ACCESS — CONNECT • BUILD • BEYOND
-> Product class: multilingual commerce, customer operations, automation and infrastructure control plane.
-> Status: product specification; not a claim that listed modules are implemented or production-certified.
+## Scope
 
-## Product principles
+ACCESS is a management and commerce control plane. It integrates mature VPN software; it does not invent cryptographic protocols or claim one universal "core" can operate every technology. Each integration is a provider adapter with its own capabilities, lifecycle, telemetry and compatibility contract.
 
-1. Real operations only: every live metric comes from an API/provider, never demo constants in production.
-2. Secure by default: least privilege, server-side authorization, secret isolation, auditability and recoverability.
-3. Modular: commerce remains available even when a VPN node is offline.
-4. Provider-neutral: protocol engines are external providers behind versioned adapters.
-5. Mobile-first and accessible: responsive layouts, keyboard navigation, clear empty/loading/error states.
-6. Persian-first localization with correct RTL/LTR behavior across every screen and notification.
+## Required first-class integrations
 
-## Product surfaces
+| Technology | Category | ACCESS adapter | Management model | Status target |
+|---|---|---|---|---|
+| Xray | Multi-protocol proxy engine | Xray adapter | Versioned API/provider integration | First compatibility target |
+| sing-box | Universal proxy platform | sing-box adapter | Supported management API/config provider | First-class |
+| OpenVPN Community / Access Server | VPN server platform | OpenVPN adapter | Official management interface/provider-specific integration | First-class |
+| WireGuard | VPN protocol and kernel interface tooling | WireGuard adapter | Provider-managed peer lifecycle and status | First-class |
+| Shadowsocks | Encrypted proxy protocol/server implementations | Shadowsocks adapter | Supported implementation-specific provider | Optional first-class |
+| Hysteria 2 | QUIC-based proxy protocol | Hysteria adapter | Supported server implementation/provider | Optional |
+| TUIC | QUIC-based proxy protocol | TUIC adapter | Supported server implementation/provider | Optional |
+| strongSwan / IPsec | IPsec VPN implementation | IPsec adapter | Official/provider management interface | Optional |
+| OpenConnect / ocserv | SSL VPN server implementation | OpenConnect adapter | Provider management interface | Optional |
 
-### Public storefront
-- Product and plan catalog, localized pricing, plan comparison and availability.
-- Order creation, coupon validation, payment instructions and payment status.
-- Public status page and support entry point.
-- SEO metadata and accessible responsive pages.
+"First-class" means the product architecture has a dedicated adapter contract and UI capability entry. It does not mean every adapter is already implemented, installed on the current VPS, or verified for production.
 
-### Customer portal
-- Profile, locale, security sessions and password management.
-- Active/expired subscriptions, quota and expiry information where provider data is available.
-- Renewal, order history, invoices, payment history and receipts.
-- Device/session management where supported by the provider.
-- Support tickets, announcements and notification preferences.
+## Adapter contract
 
-### Admin workspace
-- Overview with real revenue, orders, active subscriptions, pending reviews and node health.
-- Customer directory, customer timeline, notes, tags and account status.
-- Products, plans, price versions, coupons, bundles and availability windows.
-- Orders, invoices, payment attempts, manual review, refunds and reconciliation.
-- Subscription lifecycle: issue, renew, suspend, resume, revoke and inspect usage, subject to adapter capabilities.
-- Reseller accounts, commissions, settlement ledger and scoped reseller access.
-- Support inbox, assignment, priorities, internal notes, canned replies and SLA reporting.
-- Reports, exports, audit history, system settings and feature flags.
+Every adapter must expose explicit, testable capabilities:
+- identify implementation, version and supported OS;
+- report service health and last successful check;
+- report supported lifecycle operations;
+- create, inspect, update, suspend and revoke managed resources only where safely supported;
+- return normalized usage/expiry metrics only when the provider can measure them;
+- expose client/profile delivery format without leaking server secrets;
+- detect drift and unsupported manual changes;
+- support idempotency, audit actor, structured errors and safe rollback/compensation where possible.
 
-### Infrastructure workspace
-- Node inventory: provider, region, address metadata, OS, agent version and maintenance state.
-- Health and resource telemetry: availability, CPU, memory, disk, network counters and service status.
-- Per-node engine capability matrix and pinned supported versions.
-- Adapter lifecycle state: planned, development, verified, degraded or disabled.
-- Safe maintenance workflow with preflight checks, confirmation, audit record and rollback plan.
-- Read-only monitoring first; provisioning actions enabled only after security and recovery tests.
+The UI must derive available actions from the adapter capability response, not from hard-coded assumptions. Never present unsupported metrics or lifecycle controls as available.
 
-## Engine and provider strategy
+## Important implementation distinctions
 
-ACCESS does not implement VPN protocols. It integrates existing supported software through provider adapters.
+- Xray and sing-box are software platforms with different inbound/outbound and management models.
+- OpenVPN is a separate VPN server ecosystem and requires its own lifecycle, authentication and client profile handling.
+- WireGuard uses peer/key lifecycle and interface state; it is not managed as an Xray inbound.
+- Shadowsocks, Hysteria 2 and TUIC may be implemented by different server software; the adapter must name the actual implementation and version.
+- strongSwan/IPsec and OpenConnect are separate optional integrations with their own networking and client compatibility constraints.
 
-Initial adapter roadmap:
-- Xray: first compatibility target for the current PasarGuard-based node, pending inspection of the installed API and lifecycle.
-- sing-box: next adapter after compatibility and usage accounting tests.
-- Hysteria 2, TUIC and Shadowsocks: optional adapters, enabled only where the provider/node supports them.
+Do not force all technologies into a generic "inbound" table. Use a normalized service abstraction plus provider-specific metadata stored in versioned, validated JSON schemas. Secrets and private keys must remain in a dedicated secret store and never be returned to the browser.
 
-A capability must not be shown as supported until version reporting, health, create/update/disable/revoke lifecycle, client compatibility, quota accounting, restart recovery, rollback and security review pass. Exporting a client profile is not proof that the server runs that engine. Never install multiple engines just for a marketing checklist; choose based on actual node and client requirements.
+## Easy Builder behavior
 
-## Telegram integration
+1. Ask what the operator wants to create: a customer subscription or a product template. Do not expose server provisioning to customer accounts.
+2. Select a node, then fetch its live verified adapter capabilities.
+3. Show only compatible integrations that are installed, healthy and verified on that node.
+4. Offer a recommended choice with plain-language explanation. Explain tradeoffs neutrally and do not claim a universal fastest option.
+5. Present only settings supported by the selected adapter, using friendly labels and safe presets.
+6. Review customer, plan, quota, expiry, node, technology and price before confirmation.
+7. Provision through a queued, idempotent backend job with permission checks, audit event and rollback/compensation strategy.
+8. On success, deliver the correct client-specific profile/QR or connection instructions through an authorized customer channel. Never expose private keys or admin credentials.
+9. On failure, preserve the draft, explain the issue in plain language and offer a safe retry or support escalation.
 
-### Connection experience
-- Admin opens Integrations → Telegram → Connect bot.
-- Admin supplies the bot token through a password-style secret input; never echo it back after submission.
-- Backend validates the token using Telegram's bot identity endpoint and displays the bot username/ID only.
-- Store the token as a server-side secret (Cloudflare Worker secret or dedicated secret manager). D1 stores only a secret reference, bot metadata, scopes and connection state.
-- Provide disconnect, rotate-token, health-check and webhook/polling configuration status.
-- Webhook setup must use a random secret path/header value, verify Telegram's secret-token header, rate-limit requests and reject replay/invalid payloads.
+## Current VPS strategy
 
-### Scoped bot API
-- Issue a dedicated credential per bot with revocation, expiry, rotation and explicit scopes.
-- Suggested scopes: read catalog, create order, read order status, read customer-owned subscription, request renewal, open support ticket, send approved notification.
-- Do not give the bot owner/admin privileges or unrestricted customer lookup.
-- Enforce customer identity linking and ownership on every customer-specific request.
-- Make order creation and subscription actions idempotent.
-- Never put bot tokens in frontend bundles, URLs, logs, analytics, Git, D1 plaintext or customer-visible responses.
-- Redact tokens and sensitive Telegram payload fields from logs.
-- Provide a test mode using a non-production bot and isolated data.
+The current Netherlands VPS has limited resources (reported 2 vCPU and approximately 1.9 GB RAM). ACCESS must not attempt to install and run every server platform simultaneously on this host. The initial release should:
+- inspect and preserve the existing PasarGuard/Xray setup;
+- integrate the currently installed provider read-only first;
+- benchmark resource usage and compatibility before enabling any additional server implementation;
+- enable only a deliberately selected, verified set of integrations on this node;
+- allow the UI to list all supported technologies in the product catalog while clearly marking per-node availability.
 
-### Bot workflows
-- /start and account linking
-- localized catalog and plan selection
-- order creation and payment instructions
-- payment status notifications after verified backend events
-- subscription status and renewal
-- support ticket creation and status
-- referral attribution and coupon application
-- admin notifications for pending manual reviews and node incidents
+Do not migrate, overwrite firewall rules, replace the current panel, rotate credentials or install a second VPN stack automatically. Such changes require explicit operator confirmation, backup, maintenance plan and rollback.
 
-## Payments and accounting
+## Security requirements
 
-- Provider adapter interface; do not assume a gateway before credentials and merchant requirements are confirmed.
-- Manual payment review can be supported as a first real payment method.
-- Verify signed webhooks, deduplicate event IDs and reconcile asynchronous payment states.
-- Store money as integer minor units with explicit ISO currency code; keep display formatting separate.
-- Immutable ledger entries for wallet movements, commissions, refunds and adjustments.
-- Never mark an order paid based only on a browser redirect or user-submitted claim.
-- Require explicit operator permission and audit reason for manual adjustments/refunds.
+- Never accept arbitrary shell commands from the web UI or bot.
+- The node agent exposes typed allow-listed operations only.
+- Node agent authentication uses short-lived credentials, request signatures, expiry, replay protection and rotation.
+- Apply least privilege and isolate each adapter's permissions.
+- Protect WireGuard private keys, OpenVPN credentials/certificates and proxy secrets in a server-side secret store.
+- Redact secrets from logs, audit events, crash reports and API errors.
+- Enforce per-customer ownership and tenant isolation for every subscription/profile operation.
+- Keep an append-only audit trail for create, update, suspend, revoke, key rotation and export events.
 
-## Localization and UX
+## Release gates per adapter
 
-Initial locales: Persian (default, RTL), English, Arabic (RTL), Turkish and German. Architecture must allow adding more locales without route rewrites.
-- Every user-facing string belongs in translation catalogs.
-- Locale switch updates language, direction, number/date/currency formatting and persists per user.
-- Canonical timestamps are UTC; Jalali is a display calendar preference.
-- Customer bot messages and notifications use the customer's locale.
-- CI checks missing translation keys.
-- Include reduced-motion support, accessible contrast, focus states and responsive navigation.
+An adapter cannot be marked "Verified" until:
+1. Supported implementation and version are identified.
+2. Health checks and service state are accurate.
+3. Lifecycle operations pass integration tests.
+4. Quota/usage accounting is measured and reconciled, or explicitly marked unsupported.
+5. Client compatibility is tested on supported platforms.
+6. Restart/reboot recovery is tested.
+7. Secret handling and authorization pass security review.
+8. Failure, timeout, duplicate request and rollback paths are tested.
+9. Resource use is benchmarked on the target VPS.
+10. Operator documentation and a recovery runbook exist.
 
-## Identity, roles and security
+## UI statuses
 
-Roles: owner, administrator, finance, support, infrastructure operator, reseller and customer. Permissions are granular and enforced in the API, not merely hidden in the UI.
-- Secure HttpOnly, Secure, SameSite session cookies; hashed session identifiers at rest.
-- Maintained password hashing, CSRF defenses, strict CORS allow-list and rate limiting.
-- Optional MFA for privileged accounts.
-- Login/session history, revocation and suspicious-activity alerts.
-- Append-only audit records for privileged actions; redact secrets and unnecessary personal data.
-- Validate all inputs and enforce tenant/customer ownership on every endpoint.
-- No arbitrary remote shell, general-purpose command runner or unrestricted root API.
+- Planned — in product roadmap, not implemented.
+- Available — adapter implemented, not yet verified on this node.
+- Detected — software found, compatibility not yet verified.
+- Verified — all release gates passed for this node/version.
+- Degraded — installed but health or required capability checks are failing.
+- Disabled — deliberately disabled by an authorized operator.
 
-## Suggested data domains
+Never label a technology "active" just because it appears in the list.
 
-Identity: users, sessions, roles, permissions, user_preferences, login_events.
-Catalog: products, plans, plan_price_versions, coupons, coupon_redemptions.
-Commerce: orders, order_items, invoices, payment_attempts, payment_events, refunds.
-Ledger: wallets, ledger_accounts, ledger_entries, reseller_commissions, settlements.
-Subscriptions: subscriptions, subscription_events, subscription_usage, device_records.
-Infrastructure: nodes, node_engine_capabilities, node_health_snapshots, node_usage_snapshots, provider_accounts, provider_secret_refs.
-Integrations: telegram_bots, bot_credentials_metadata, bot_webhook_events, notification_deliveries.
-Support: support_tickets, support_replies, support_attachments.
-Governance: audit_logs, idempotency_records, system_settings, feature_flags.
 
-Secret values are never stored in D1. D1 stores references and non-secret metadata only.
+---
 
-## API boundaries
+## Platform-wide technology coverage
 
-Versioned API base: /api/v1
-- /auth/*
-- /catalog/*
-- /customer/*
-- /admin/*
-- /integrations/telegram/*
-- /bot/v1/*
-- /webhooks/payments/*
-- /nodes/agent/*
-
-Every route has an explicit authentication mode, permission scope, input schema, rate limit, idempotency policy and audit behavior. Public endpoints expose only published catalog and intentionally public status information.
-
-## Reliability and operations
-
-- Separate staging and production Cloudflare resources and secrets.
-- D1 migrations are forward-only where possible, reviewed and paired with backup/restore procedures.
-- R2 private objects use short-lived authorized access; no public receipt buckets.
-- Queue/retry long-running notifications and provisioning only when needed; use deduplication and dead-letter handling.
-- Node agent initiates outbound authenticated communication and accepts typed, allow-listed operations only.
-- Agent starts read-only. Mutating operations require signed short-lived requests, actor identity, expiry, idempotency key, audit record and tested rollback.
-- Health checks, alert routing, incident runbooks and status history.
-- Do not run heavy analytics or commerce database on the current 2-vCPU/1.9-GB VPS.
-
-## Delivery milestones and acceptance gates
-
-### M0 — Repository baseline
-- Inventory current routes, API, D1 schema, bindings, deployment and existing customer/project workflows.
-- Record staging/production boundaries and rollback plan.
-
-### M1 — Shared application foundation
-- Admin/customer/storefront shells, design tokens, navigation, localization runtime, RTL/LTR and accessibility.
-- Real health endpoint and typed API client.
-
-### M2 — Identity and governance
-- Authentication, sessions, RBAC, MFA option, audit logs, rate limits and security tests.
-
-### M3 — Commerce
-- Products, plans, orders, invoices, manual payment review, payment adapter interface, reconciliation and customer portal.
-
-### M4 — Subscription lifecycle
-- Subscription records, events, customer views and provider-neutral lifecycle service.
-- No provisioning action until the provider adapter is verified.
-
-### M5 — Infrastructure visibility
-- Register the Netherlands node; read-only agent, health telemetry and engine capability display.
-
-### M6 — Telegram integration
-- Secret-safe bot connection, scoped bot credential, webhook verification, customer linking and core purchase/support workflows.
-
-### M7 — Verified provider adapters
-- Validate Xray against the actual installed PasarGuard/core API, then add sing-box and optional adapters individually.
-- Publish only capabilities that passed lifecycle, quota, compatibility and recovery tests.
-
-### M8 — Production readiness
-- Unit/integration/security tests, load tests, backup/restore drill, incident runbooks, alerting and staged rollout.
-
-## Definition of done
-
-A module is production-ready only when it has real persisted data, server-side authorization, validation, auditability, loading/empty/error states, automated tests, monitoring and documented recovery. No mock data, unverified engine claims, exposed secrets or unreviewed production cutovers.
+See [ACCESS VPN Provider & Engine Matrix](./ACCESS-VPN-PROVIDER-MATRIX-v1.md) for the full Xray, sing-box, OpenVPN, WireGuard, Shadowsocks, Hysteria 2, TUIC, strongSwan/IPsec and OpenConnect integration strategy, per-node availability states, Easy Builder behavior and release gates.
