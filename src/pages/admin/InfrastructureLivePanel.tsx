@@ -80,6 +80,19 @@ export function InfrastructureLivePanel() {
     setCreating(false);
   }
 
+  async function rotateToken(nodeId: string) {
+    const result = await callWorkersApi<{ enrollmentToken: string }>(
+      WORKERS_ENDPOINTS.adminNodes + '/' + encodeURIComponent(nodeId) + '/rotate-token',
+      { method: 'POST' },
+    );
+    if (result.ok && result.data) {
+      setToken(result.data.enrollmentToken);
+      setNotice('توکن قبلی لغو شد؛ توکن تازه فقط همین یک‌بار نمایش داده می‌شود.');
+    } else {
+      setNotice(result.error ?? 'چرخش توکن انجام نشد.');
+    }
+  }
+
   async function copyToken() {
     try {
       await navigator.clipboard.writeText(token);
@@ -123,7 +136,7 @@ export function InfrastructureLivePanel() {
           return <article key={node.id} className="rounded-xl border border-white/[0.08] bg-black/20 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div><h3 className="text-xs font-bold text-white">{node.name}</h3><p className="mt-1 text-[10px] text-[#8491A4]">{[node.region,node.hostname,node.os_name].filter(Boolean).join(' · ') || 'مشخصات Agent هنوز گزارش نشده'}</p></div>
-              <span className={online ? 'rounded-full border border-emerald-400/20 bg-emerald-400/5 px-2.5 py-1 text-[10px] text-emerald-300' : 'rounded-full border border-amber-300/20 bg-amber-300/5 px-2.5 py-1 text-[10px] text-amber-200'}>{statusText[node.status] ?? node.status}</span>
+              <div className="flex items-center gap-2"><span className={online ? 'rounded-full border border-emerald-400/20 bg-emerald-400/5 px-2.5 py-1 text-[10px] text-emerald-300' : 'rounded-full border border-amber-300/20 bg-amber-300/5 px-2.5 py-1 text-[10px] text-amber-200'}>{statusText[node.status] ?? node.status}</span><button type="button" onClick={() => void rotateToken(node.id)} className="rounded-lg border border-white/10 px-2 py-1 text-[9px] text-[#C6F432]">تعویض توکن</button></div>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-lg bg-white/[0.025] p-2"><p className="text-[9px] text-[#77859A]">هسته‌های شناسایی‌شده</p><p className="mt-1 text-xs text-white">{engines.length}</p></div>
