@@ -190,6 +190,13 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
       'INSERT INTO infra_engine_inventory(id,node_id,engine_id,implementation,version,state,capabilities_json,observed_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(node_id,engine_id) DO UPDATE SET implementation=excluded.implementation,version=excluded.version,state=excluded.state,capabilities_json=excluded.capabilities_json,observed_at=excluded.observed_at'
     ).bind(crypto.randomUUID(), nodeId, engineId, safeText(engine.implementation, 100), safeText(engine.version, 80), state, JSON.stringify(capabilities), now).run();
   }
+  if (engines.length === 0) {
+    await env.DB.prepare('DELETE FROM infra_engine_inventory WHERE node_id=?').bind(nodeId).run();
+  } else {
+    const placeholders = engines.map(() => '?').join(',');
+    await env.DB.prepare(`DELETE FROM infra_engine_inventory WHERE node_id=? AND engine_id NOT IN (${placeholders})`)
+      .bind(nodeId, ...engines.map((engine) => String(engine.engineId))).run();
+  }
   const metrics = body.metrics ?? {};
   await env.DB.prepare(
     'INSERT INTO infra_node_metrics(id,node_id,cpu_percent,memory_used_bytes,memory_total_bytes,disk_used_bytes,disk_total_bytes,uptime_seconds) VALUES(?,?,?,?,?,?,?,?)'
