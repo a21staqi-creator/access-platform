@@ -6,6 +6,7 @@ import {
   deriveXrayClientId,
   xrayServiceEmail,
   inspectXrayManagedInbound,
+  inspectXrayVlessUser,
   provisionXrayVlessUser,
   revokeXrayVlessUser,
   readXrayUserUsage,
@@ -63,14 +64,21 @@ test('provision uses native Xray API, a private temporary file, and removes it',
     },
     rm: async (_dir, options) => { removed = options.recursive && options.force; },
   };
+  let calls = 0;
   const result = await provisionXrayVlessUser({
     binaryPath: '/usr/bin/xray',
     inboundTag: 'access-vless',
     serviceId,
     temp,
-    runCommand: async (_bin, args) => { argsSeen = args; return { stdout: 'Added 1 user(s) in total.' }; },
+    runCommand: async (_bin, args) => {
+      calls += 1;
+      if (calls === 1) return { stdout: JSON.stringify({ users: [] }) };
+      argsSeen = args;
+      return { stdout: 'Added 1 user(s) in total.' };
+    },
   });
   assert.deepEqual(result, { state: 'applied', email: xrayServiceEmail(serviceId) });
+  assert.equal(calls, 2);
   assert.equal(argsSeen[0], 'api');
   assert.equal(argsSeen[1], 'adu');
   assert.equal(argsSeen[2], '--server=127.0.0.1:10085');
@@ -83,14 +91,37 @@ test('provision uses native Xray API, a private temporary file, and removes it',
 
 test('revoke is restricted to the service-derived identity and inbound tag', async () => {
   let argsSeen;
+  let calls = 0;
   const result = await revokeXrayVlessUser({
     binaryPath: '/usr/bin/xray',
     inboundTag: 'access-vless',
     serviceId,
-    runCommand: async (_bin, args) => { argsSeen = args; return {}; },
+    runCommand: async (_bin, args) => {
+      calls += 1;
+      if (calls === 1) return { stdout: JSON.stringify({ users: [{ email: xrayServiceEmail(serviceId) }] }) };
+      if (calls === 3) return { stdout: JSON.stringify({ users: [] }) };
+      argsSeen = args;
+      return {};
+    },
   });
   assert.deepEqual(result, { state: 'applied', email: xrayServiceEmail(serviceId) });
+  assert.equal(calls, 3);
   assert.deepEqual(argsSeen, ['api', 'rmu', '--server=127.0.0.1:10085', '-tag=access-vless', xrayServiceEmail(serviceId)]);
+});
+
+
+test('user inspection returns only presence state and hides account material', async () => {
+  const result = await inspectXrayVlessUser({
+    binaryPath: '/usr/bin/xray',
+    inboundTag: 'access-vless',
+    serviceId,
+    runCommand: async (_bin, args) => {
+      assert.deepEqual(args, ['api', 'inbounduser', '--server=127.0.0.1:10085', '-tag=access-vless', `-email=${xrayServiceEmail(serviceId)}`]);
+      return { stdout: JSON.stringify({ users: [{ email: xrayServiceEmail(serviceId), account: { id: 'never-return-this' } }] }) };
+    },
+  });
+  assert.deepEqual(result, { state: 'present' });
+  assert.equal(JSON.stringify(result).includes('never-return-this'), false);
 });
 
 test('usage does not claim zero when Xray stats are unavailable', async () => {
