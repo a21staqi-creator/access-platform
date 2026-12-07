@@ -184,12 +184,6 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
     await env.DB.prepare('DELETE FROM infra_engine_inventory WHERE node_id=? AND engine_id NOT IN (' + placeholders + ')')
       .bind(nodeId, ...observedIds).run();
   }
-  if (engines.length === 0) {
-    await env.DB.prepare('DELETE FROM infra_engine_inventory WHERE node_id=?').bind(nodeId).run();
-  } else {
-    const placeholders = Array.from({ length: engines.length }, () => '?').join(',');
-    await env.DB.prepare('DELETE FROM infra_engine_inventory WHERE node_id=? AND engine_id NOT IN (' + placeholders + ')').bind(nodeId, ...engines.map((engine) => String(engine.engineId))).run();
-  }
   await env.DB.prepare("DELETE FROM infra_node_metrics WHERE node_id=? AND observed_at < datetime('now','-30 days')").bind(nodeId).run();
   for (const engine of engines) {
     const engineId = String(engine.engineId);
@@ -310,6 +304,15 @@ export default {
     const origin = request.headers.get('Origin');
     const allowedOrigins = env.FRONTEND_ORIGINS.split(',').map((value) => value.trim()).filter(Boolean);
     if (origin && !allowedOrigins.includes(origin)) return json({ error: 'مبدأ درخواست مجاز نیست.' }, 403);
+    // Cookie-authenticated state changes must carry an exact allow-listed browser Origin.
+    // The Agent heartbeat uses bearer credentials and is intentionally handled separately.
+    const isCookieMutation = request.method !== 'GET' && request.method !== 'HEAD' &&
+      (url.pathname.startsWith('/api/v1/admin/') ||
+       ['/api/v1/auth/login','/api/v1/auth/logout','/api/v1/auth/register',
+        '/api/v1/auth/forgot-password','/api/v1/auth/reset-password','/api/v1/auth/verify-email'].includes(url.pathname));
+    if (isCookieMutation && (!origin || !allowedOrigins.includes(origin))) {
+      return json({ error: 'مبدأ درخواست برای این عملیات تأیید نشد.' }, 403);
+    }
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     let response: Response;
     try {
