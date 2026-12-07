@@ -334,7 +334,7 @@ export function Navbar({ onOpenCommand }: NavbarProps) {
             <nav aria-label="منوی موبایل" className="flex flex-col gap-1.5">
               {[
                 { to: '/', label: 'صفحه اصلی' },
-                { to: '/services', label: 'خدمات مهندسی' },
+                { to: '/services', label: 'خدمات مهندسی' },\n                { to: '/limoovpn', label: 'خرید اشتراک LIMOOVPN' },
                 { to: '/universe', label: 'دنیای تعاملی ACCESS' },
                 { to: '/portfolio', label: 'نمونه‌کارها' },
                 { to: '/about', label: 'درباره ما' },
