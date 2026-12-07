@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { validateXrayConfig } from './providers/xray.mjs';
+import { validateSingBoxConfig } from './providers/sing-box.mjs';
 
 const exec = promisify(execFile);
 const API_BASE_URL = (process.env.ACCESS_API_URL ?? '').replace(/\/$/, '');
@@ -58,6 +59,10 @@ async function inspectEngine(item) {
   const capabilities = [];
   if (item.id === 'xray') {
     const validation = await validateXrayConfig({ binaryPath: found });
+    capabilities.push('config-validation');
+    capabilities.push('config-validation:' + validation.state);
+  } else if (item.id === 'sing-box') {
+    const validation = await validateSingBoxConfig({ binaryPath: found });
     capabilities.push('config-validation');
     capabilities.push('config-validation:' + validation.state);
   }
