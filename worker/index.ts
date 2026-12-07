@@ -195,7 +195,7 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
     numberOrNull(metrics.diskTotalBytes, 1, 1e15),
     numberOrNull(metrics.uptimeSeconds, 0, 1e12),
   ).run();
-  await env.DB.prepare('UPDATE infra_node_credentials SET last_used_at=datetime(\\'now\\') WHERE node_id=? AND revoked_at IS NULL').bind(nodeId).run();
+  await env.DB.prepare('UPDATE infra_node_credentials SET last_used_at=datetime(\'now\') WHERE node_id=? AND revoked_at IS NULL').bind(nodeId).run();
   return json({ data: { accepted: true, receivedAt: now } });
 }
 
