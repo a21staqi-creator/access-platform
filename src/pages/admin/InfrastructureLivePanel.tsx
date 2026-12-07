@@ -46,7 +46,7 @@ function capabilityLabel(value: string) {
   if (value === 'config-validation:valid') return 'اعتبارسنجی پیکربندی: معتبر';
   if (value === 'config-validation:invalid') return 'اعتبارسنجی پیکربندی: نامعتبر';
   if (value === 'config-validation:config-not-found') return 'فایل پیکربندی پیدا نشد';
-  if (value === 'config-validation:binary-unavailable') return 'باینری Xray در دسترس نیست';
+  if (value === 'config-validation:binary-unavailable') return 'باینری موتور در دسترس نیست';
   return value;
 }
 
