@@ -41,8 +41,8 @@ The UI must derive available actions from the adapter capability response, not f
 ## Current implementation state (honest release status)
 
 - The ACCESS Node Agent can detect an installed Xray binary and report its version using fixed executable lookup paths.
-- The Agent performs Xray's native read-only `run -test -config` validation against a short, fixed list of conventional config paths. It reports only a bounded status; raw configuration and provider diagnostics are never returned.
-- This check does not create or modify Xray users, inbounds, routing, keys, or configuration. It does not measure per-customer traffic and is not a provisioning adapter.
+- The Agent performs Xray's native read-only `run -test -config` validation and sing-box's native read-only `check -c` validation against short, fixed lists of conventional config paths. It reports only bounded status values; raw configuration and provider diagnostics are never returned.
+- These checks do not create or modify users, inbounds, routing, keys, or provider configuration. They do not measure per-customer traffic and are not provisioning adapters.
 - The typed provider contract defines the future adapter boundary and explicit approval shape. It is not yet wired to a persistent approval/job system.
 - Therefore Xray remains **Adapter development**, and sing-box plus all other engines remain **Planned**. No provider is currently certified for customer provisioning.
 
