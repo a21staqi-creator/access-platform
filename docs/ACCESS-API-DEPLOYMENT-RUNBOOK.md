@@ -75,6 +75,17 @@ Execute this statement using an authenticated operator session and the Wrangler 
 - Registration is deliberately disabled until email verification delivery exists. Password reset and 2FA are not implemented yet.
 - Use a same-site custom API domain for reliable browser cookie behavior; test CORS and cookies in the real deployed browser.
 
+## API routes included in this Worker
+
+- `GET /health`: Worker health response.
+- `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`: D1-backed session authentication.
+- `GET /api/v1/admin/infrastructure`: administrator-only node and detected-engine inventory.
+- `POST /api/v1/admin/nodes`: administrator-only node creation; returns a one-time enrollment token.
+- `POST /api/v1/admin/nodes/{nodeId}/rotate-token`: revokes the previous node token and displays a replacement once.
+- `POST /api/v1/agent/nodes/{nodeId}/heartbeat`: token-authenticated read-only inventory and metrics submission.
+
+The frontend API base URL must be configured explicitly with `VITE_API_BASE_URL`. It defaults to UI-preview mode when unset, so an un-deployed Worker is never silently treated as connected.
+
 ## Node enrollment and heartbeat contract
 1. An authenticated administrator creates a node with `POST /api/v1/admin/nodes`.
 2. The API returns a random enrollment token exactly once. Store it as a server-side Agent secret; never commit it or put it in a frontend variable.
@@ -109,6 +120,8 @@ Example heartbeat body:
 ```
 
 The example is a contract illustration, not evidence that an engine is installed. Agent implementation, signed update distribution, service supervision, deployment hardening, monitoring retention and security review remain required before production use.
+
+The Agent implementation and systemd example are in `agent/`. It uses a fixed allowlist of binary/service probes and sends no configuration files, client records, private keys or traffic destination data. The example systemd unit is hardened for a read-only service. Review its privilege and filesystem requirements for your distribution before enabling it.
 
 ## Current limitations
 - No Agent binary/service is included yet.
