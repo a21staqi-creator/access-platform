@@ -84,12 +84,16 @@ The Worker currently provides cookie-session login/me/logout, admin-only node re
 - Canonical Cloudflare D1 schema (`src/db/schema.sql`) covering users, sessions, password resets, email verifications, services, portfolio, projects, milestones, R2 attachments, messages, invoices, payments, support tickets, notifications, preferences, and system settings.
 
 ### Remaining for Production Deployment
-- **Cloudflare Workers Backend**: Implement and deploy the API endpoints listed in `src/services/apiClient.ts` (`WORKERS_ENDPOINTS`).
-- **Cloudflare D1 & R2**: Provision D1 (apply `src/db/schema.sql` via Wrangler migrations) and bind an R2 bucket for verified binary uploads.
-- **Real Server-Side Auth**: Implement password hashing (Argon2/scrypt/PBKDF2) and `HttpOnly` session cookies on Cloudflare Workers (the current frontend intentionally avoids fake production auth tokens and never persists tokens in `localStorage`).
-- **Environment Binding**: Set `VITE_API_BASE_URL` in your deployment environment to point the frontend adapter to your live Workers domain.
+- **Remaining backend integration**: Several frontend customer/admin workflows still use preview or domain-store behavior and are not backed by production API endpoints.
+- **Cloudflare D1 & R2**: Provision and bind only the services required by the deployed features; verify upload validation and access policies before enabling customer uploads.
+- **Auth hardening**: The Worker has a basic PBKDF2/session foundation, but production security review, email verification, password reset, MFA and end-to-end RBAC verification remain release blockers.
+- **Environment binding**: Set `VITE_API_BASE_URL` to the deployed HTTPS Worker origin and pass the release preflight.
 
 ---
+
+## Installation & Release
+
+See [`docs/ACCESS-INSTALLATION-AND-RELEASE-RUNBOOK.md`](docs/ACCESS-INSTALLATION-AND-RELEASE-RUNBOOK.md) for the deployment sequence for Cloudflare Pages, Workers, D1 and the read-only Linux Agent. It includes prerequisites, migrations, secret handling, node enrollment, release gates and rollback.
 
 ## Production Release Preflight
 
