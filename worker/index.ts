@@ -235,6 +235,38 @@ async function handleAdmin(request: Request, env: Env, path: string): Promise<Re
     return json({ data: { nodes: nodes.results ?? [], engines: engines.results ?? [] } });
   }
 
+  if (path === '/api/v1/admin/service-drafts' && request.method === 'POST') {
+    const body = await readJson<{
+      name?: unknown; engineId?: unknown; trafficLimitGb?: unknown;
+      validityDays?: unknown; deviceLimit?: unknown; idempotencyKey?: unknown;
+    }>(request);
+    const name = safeText(body?.name, 60);
+    const engineId = safeText(body?.engineId, 32);
+    const traffic = numberOrNull(body?.trafficLimitGb, 1, 10000);
+    const days = numberOrNull(body?.validityDays, 1, 3650);
+    const devices = numberOrNull(body?.deviceLimit, 1, 20);
+    const key = safeText(body?.idempotencyKey, 128);
+    const allowedDraftEngines = new Set(['auto', ...ENGINE_IDS]);
+    if (name.length < 2 || !allowedDraftEngines.has(engineId) ||
+        traffic === null || !Number.isInteger(traffic) ||
+        days === null || !Number.isInteger(days) ||
+        devices === null || !Number.isInteger(devices) || key.length < 16) {
+      return json({ error: 'اطلاعات پیش‌نویس معتبر نیست؛ مقادیر را بررسی کنید.' }, 400);
+    }
+    const existing = await env.DB.prepare(
+      'SELECT id,state FROM vpn_service_drafts WHERE created_by=? AND idempotency_key=? LIMIT 1'
+    ).bind(session.user_id, key).first<{ id: string; state: string }>();
+    if (existing) return json({ data: { id: existing.id, state: existing.state, message: 'پیش‌نویس قبلی بازیابی شد.' } });
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      'INSERT INTO vpn_service_drafts(id,created_by,name,engine_id,traffic_limit_gb,validity_days,device_limit,idempotency_key) VALUES(?,?,?,?,?,?,?,?)'
+    ).bind(id, session.user_id, name, engineId, traffic, days, devices, key).run();
+    await audit(env, session.user_id, null, 'vpn_service_draft.created', {
+      draftId: id, engineId, trafficLimitGb: traffic, validityDays: days, deviceLimit: devices,
+    });
+    return json({ data: { id, state: 'draft', message: 'پیش‌نویس در D1 ذخیره شد؛ هنوز اشتراک واقعی ساخته نشده است.' } }, 201);
+  }
+
   if (path === '/api/v1/admin/service-drafts' && request.method === 'GET') {
     const drafts = await env.DB.prepare(
       'SELECT id,name,engine_id,traffic_limit_gb,validity_days,device_limit,state,created_at FROM vpn_service_drafts WHERE created_by=? ORDER BY created_at DESC LIMIT 100'
