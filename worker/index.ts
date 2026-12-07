@@ -374,7 +374,11 @@ async function handleVpnWebOrder(request: Request, env: Env, path: string): Prom
     if (!order) return json({ error: 'سفارش یا کد پیگیری معتبر نیست.' }, 404);
     const started = order.delivery_started_at ? Date.parse(String(order.delivery_started_at).replace(' ','T')+'Z') : null;
     const remaining = started === null ? null : Math.max(0, 600-Math.floor((Date.now()-started)/1000));
-    return json({ data: { orderId: order.public_id, planGb: order.plan_gb, amount: order.amount_toman, status: order.status, remainingSeconds: remaining, configLink: order.config_link ?? null, rejectReason: order.reject_reason ?? null } });
+    const visibleStatus = order.status === 'approved' && remaining === 0 && order.config_link ? 'completed' : order.status;
+    if (visibleStatus === 'completed' && order.status !== 'completed') {
+      await env.DB.prepare("UPDATE limoovpn_orders SET status='completed',updated_at=datetime('now') WHERE public_id=? AND status='approved'").bind(order.public_id).run();
+    }
+    return json({ data: { orderId: order.public_id, planGb: order.plan_gb, amount: order.amount_toman, status: visibleStatus, remainingSeconds: remaining, configLink: visibleStatus === 'completed' ? order.config_link ?? null : null, rejectReason: order.reject_reason ?? null } });
   }
   if (path === '/api/v1/vpn/admin-review' && request.method === 'GET') {
     const token = new URL(request.url).searchParams.get('token') || '';
@@ -408,8 +412,8 @@ async function handleVpnWebOrder(request: Request, env: Env, path: string): Prom
       if (!/^(https:\/\/|vless:\/\/|vmess:\/\/|trojan:\/\/|ss:\/\/|hysteria2:\/\/|tuic:\/\/|wireguard:\/\/)[^\s]+$/i.test(configLink) || configLink.length < 12) {
         return json({error:'برای تأیید سفارش، یک لینک کانفیگ معتبر وارد کنید.'},400);
       }
-      await env.DB.prepare("UPDATE limoovpn_orders SET status='completed',config_link=?,reject_reason=NULL,delivery_started_at=datetime('now'),admin_token_hash='',updated_at=datetime('now') WHERE id=? AND status='awaiting_review'").bind(configLink,order.id).run();
-      return json({data:{status:'completed',message:'پرداخت تأیید شد و لینک کانفیگ در صفحه پیگیری مشتری قرار گرفت.'}});
+      await env.DB.prepare("UPDATE limoovpn_orders SET status='approved',config_link=?,reject_reason=NULL,delivery_started_at=datetime('now'),admin_token_hash='',updated_at=datetime('now') WHERE id=? AND status='awaiting_review'").bind(configLink,order.id).run();
+      return json({data:{status:'completed',message:'پرداخت تأیید شد؛ تایمر ۱۰ دقیقه‌ای شروع شد و لینک پس از پایان زمان در صفحه پیگیری مشتری نمایش داده می‌شود.'}});
     }
     await env.DB.prepare("UPDATE limoovpn_orders SET status='rejected',config_link=NULL,reject_reason=?,admin_token_hash='',updated_at=datetime('now') WHERE id=? AND status='awaiting_review'").bind(rejectReason || 'رسید پرداخت تأیید نشد؛ لطفاً رسید را دوباره بررسی و ارسال کنید.',order.id).run();
     return json({data:{status:'rejected',message:'رسید رد شد؛ مشتری می‌تواند رسید جدید ارسال کند.'}});
