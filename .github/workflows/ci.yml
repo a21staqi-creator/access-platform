@@ -29,5 +29,31 @@ jobs:
       - name: Check Node Agent and bootstrap script syntax
         run: node --check agent/agent.mjs && node --check scripts/hash-admin-password.mjs
 
+      - name: Validate ordered D1 migrations with SQLite
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import sqlite3
+
+          connection = sqlite3.connect(':memory:')
+          connection.execute('PRAGMA foreign_keys = ON')
+          migrations = sorted(pathlib.Path('migrations').glob('*.sql'))
+          if not migrations:
+              raise SystemExit('No D1 migrations found')
+          for migration in migrations:
+              connection.executescript(migration.read_text(encoding='utf-8'))
+          expected = {'users', 'sessions', 'infra_nodes', 'infra_node_credentials',
+                      'infra_engine_inventory', 'infra_node_metrics', 'infra_audit_events',
+                      'auth_login_attempts', 'vpn_service_drafts'}
+          actual = {row[0] for row in connection.execute(
+              "SELECT name FROM sqlite_master WHERE type='table'"
+          )}
+          missing = expected - actual
+          if missing:
+              raise SystemExit(f'Missing tables after migrations: {sorted(missing)}')
+          connection.execute('PRAGMA foreign_key_check')
+          print(f'Validated {len(migrations)} ordered migrations and {len(expected)} required tables.')
+          PY
+
       - name: Build production bundle
         run: npm run build
