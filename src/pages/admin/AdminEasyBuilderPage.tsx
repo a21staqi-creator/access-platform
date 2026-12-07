@@ -34,6 +34,21 @@ interface SavedDraft {
   created_at: string;
 }
 
+interface EngineInventory {
+  node_id: string;
+  engine_id: string;
+  implementation: string;
+  version: string;
+  state: string;
+  capabilities_json?: string;
+}
+
+interface NodeInventory {
+  id: string;
+  name: string;
+  status: string;
+}
+
 export function AdminEasyBuilderPage() {
   const [serviceName, setServiceName] = useState('اشتراک جدید');
   const [engine, setEngine] = useState('auto');
@@ -48,22 +63,68 @@ export function AdminEasyBuilderPage() {
   const [idempotencyKey, setIdempotencyKey] = useState('');
   const [savedDrafts, setSavedDrafts] = useState<SavedDraft[]>([]);
   const [draftsLoading, setDraftsLoading] = useState(true);
+  const [engineInventory, setEngineInventory] = useState<EngineInventory[]>([]);
+  const [nodeInventory, setNodeInventory] = useState<NodeInventory[]>([]);
+  const [inventoryMessage, setInventoryMessage] = useState('در حال بررسی وضعیت نودها…');
+
+  const refreshInventory = async () => {
+    const result = await callWorkersApi<{ nodes: NodeInventory[]; engines: EngineInventory[] }>(
+      WORKERS_ENDPOINTS.adminInfrastructure,
+      { method: 'GET' },
+    );
+    if (result.ok && result.data) {
+      setNodeInventory(result.data.nodes ?? []);
+      setEngineInventory(result.data.engines ?? []);
+      setInventoryMessage((result.data.nodes ?? []).length
+        ? 'وضعیت از گزارش واقعی Agent خوانده شده است.'
+        : 'هنوز نودی به ACCESS متصل نشده است.');
+    } else {
+      setInventoryMessage(result.error ?? 'دریافت وضعیت نودها ممکن نشد.');
+    }
+  };
 
   useEffect(() => {
     let active = true;
-    callWorkersApi<{ drafts: SavedDraft[] }>(WORKERS_ENDPOINTS.adminServiceDrafts, { method: 'GET' })
-      .then((result) => {
-        if (active && result.ok && result.data) setSavedDrafts(result.data.drafts ?? []);
-      })
-      .finally(() => { if (active) setDraftsLoading(false); });
+    Promise.all([
+      callWorkersApi<{ drafts: SavedDraft[] }>(WORKERS_ENDPOINTS.adminServiceDrafts, { method: 'GET' }),
+      callWorkersApi<{ nodes: NodeInventory[]; engines: EngineInventory[] }>(WORKERS_ENDPOINTS.adminInfrastructure, { method: 'GET' }),
+    ]).then(([drafts, inventory]) => {
+      if (!active) return;
+      if (drafts.ok && drafts.data) setSavedDrafts(drafts.data.drafts ?? []);
+      if (inventory.ok && inventory.data) {
+        setNodeInventory(inventory.data.nodes ?? []);
+        setEngineInventory(inventory.data.engines ?? []);
+        setInventoryMessage((inventory.data.nodes ?? []).length
+          ? 'وضعیت از گزارش واقعی Agent خوانده شده است.'
+          : 'هنوز نودی به ACCESS متصل نشده است.');
+      } else {
+        setInventoryMessage(inventory.error ?? 'دریافت وضعیت نودها ممکن نشد.');
+      }
+    }).finally(() => { if (active) setDraftsLoading(false); });
     return () => { active = false; };
   }, []);
+
+  function getEngineReadiness(engineId: string): { ready: boolean; detail: string } {
+    const matches = engineInventory.filter((item) => item.engine_id === engineId);
+    const valid = matches.find((item) => {
+      let capabilities: string[] = [];
+      try {
+        const parsed: unknown = JSON.parse(item.capabilities_json ?? '[]');
+        if (Array.isArray(parsed)) capabilities = parsed.filter((value): value is string => typeof value === 'string');
+      } catch { /* malformed inventory is not trusted */ }
+      return item.state === 'running' && capabilities.includes('config-validation:valid');
+    });
+    if (valid) return { ready: true, detail: `روی نود ${nodeInventory.find((node) => node.id === valid.node_id)?.name ?? 'ثبت‌شده'} شناسایی و پیکربندی معتبر گزارش شده؛ عملیات ساخت هنوز غیرفعال است.` };
+    if (matches.length) return { ready: false, detail: 'هسته شناسایی شده، اما اجرا یا اعتبار پیکربندی آن تأیید نشده است.' };
+    return { ready: false, detail: 'هنوز روی هیچ نود متصل‌شده‌ای شناسایی نشده است.' };
+  }
 
   const selectedEngine = engineOptions.find((item) => item.id === engine) ?? engineOptions[0];
   const canPreview = serviceName.trim().length > 1 && volume > 0 && days > 0 && devices > 0;
   const summary = useMemo(() => [
     { label: 'نام سرویس', value: serviceName.trim() || '—' },
     { label: 'هسته انتخابی', value: selectedEngine.name },
+    { label: 'وضعیت هسته', value: engine === 'auto' ? 'فقط انتخاب پیشنهادی؛ بدون تخصیص خودکار' : getEngineReadiness(engine).ready ? 'شناسایی و اعتبارسنجی شده؛ بدون امکان Provision' : 'هنوز روی نود تأیید نشده' },
     { label: 'حجم ترافیک', value: `${volume} گیگابایت` },
     { label: 'مدت اعتبار', value: `${days} روز` },
     { label: 'تعداد دستگاه', value: `${devices} دستگاه` },
@@ -135,12 +196,15 @@ export function AdminEasyBuilderPage() {
             <section className="rounded-2xl border border-white/[0.09] bg-[#0A101A]/85 p-5 sm:p-6">
               <div className="mb-5 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C6F432]/[0.08] text-[#C6F432]"><Layers3 className="h-4 w-4" /></span><div><h2 className="text-sm font-bold text-white">۱. انتخاب هسته</h2><p className="mt-1 text-[10px] text-[#8793A5]">اگر مطمئن نیستی، انتخاب هوشمند را بگذار.</p></div></div>
               <div className="grid gap-2 sm:grid-cols-2">
-                {engineOptions.map((item) => (
-                  <button key={item.id} type="button" onClick={() => { setEngine(item.id); setReview(false); resetDraft(); }} className={`rounded-xl border p-3 text-right transition-all ${engine === item.id ? 'border-[#C6F432]/45 bg-[#C6F432]/[0.07] shadow-[inset_0_0_25px_rgba(198,244,50,.035)]' : 'border-white/[0.08] bg-black/15 hover:border-white/20'}`}>
-                    <span className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-[#F1F5F9]">{item.name}</span>{engine === item.id ? <Check className="h-4 w-4 text-[#C6F432]" /> : <span className="rounded-full bg-white/[0.05] px-2 py-1 text-[9px] text-[#9AA5B5]">{item.tag}</span>}</span>
+                {engineOptions.map((item) => {
+                  const readiness = item.id === 'xray' || item.id === 'sing-box' ? getEngineReadiness(item.id) : null;
+                  const tag = readiness ? (readiness.ready ? 'شناسایی‌شده؛ Provision غیرفعال' : 'تأییدنشده') : item.tag;
+                  return <button key={item.id} type="button" onClick={() => { setEngine(item.id); setReview(false); resetDraft(); }} className={`rounded-xl border p-3 text-right transition-all ${engine === item.id ? 'border-[#C6F432]/45 bg-[#C6F432]/[0.07] shadow-[inset_0_0_25px_rgba(198,244,50,.035)]' : 'border-white/[0.08] bg-black/15 hover:border-white/20'}`}>
+                    <span className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-[#F1F5F9]">{item.name}</span>{engine === item.id ? <Check className="h-4 w-4 text-[#C6F432]" /> : <span className="rounded-full bg-white/[0.05] px-2 py-1 text-[9px] text-[#9AA5B5]">{tag}</span>}</span>
                     <span className="mt-1 block text-[10px] leading-5 text-[#8491A4]">{item.detail}</span>
-                  </button>
-                ))}
+                    {readiness && <span className={`mt-1 block text-[9px] leading-5 ${readiness.ready ? 'text-emerald-300' : 'text-amber-200'}`}>{readiness.detail}</span>}
+                  </button>;
+                })}
               </div>
             </section>
 
@@ -170,7 +234,7 @@ export function AdminEasyBuilderPage() {
             </section>
 
             <section className="rounded-2xl border border-amber-300/15 bg-amber-300/[0.035] p-4 sm:p-5">
-              <div className="flex items-start gap-3"><Server className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" /><div><h2 className="text-xs font-bold text-amber-100">پیش‌نویس قابل ذخیره است؛ ساخت واقعی هنوز فعال نیست</h2><p className="mt-1 text-[11px] leading-6 text-[#A8B1BF]">تنظیمات را می‌توانی به‌صورت پیش‌نویس امن در D1 ذخیره کنی. صدور کانفیگ و ساخت اشتراک واقعی تا اتصال نود، تأیید سلامت هسته و تکمیل آداپتور غیرفعال می‌ماند.</p></div></div>
+              <div className="flex items-start gap-3"><Server className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" /><div><h2 className="text-xs font-bold text-amber-100">پیش‌نویس قابل ذخیره است؛ ساخت واقعی هنوز فعال نیست</h2><p className="mt-1 text-[11px] leading-6 text-[#A8B1BF]">تنظیمات را می‌توانی به‌صورت پیش‌نویس امن در D1 ذخیره کنی. صدور کانفیگ و ساخت اشتراک واقعی تا اتصال نود، تأیید سلامت هسته و تکمیل آداپتور غیرفعال می‌ماند.</p><p className="mt-2 border-t border-amber-200/10 pt-2 text-[10px] leading-5 text-[#D5C59C]">{inventoryMessage} · {nodeInventory.filter((node) => node.status === 'online').length} نود آنلاین · {engineInventory.length} موتور گزارش‌شده</p><button type="button" onClick={() => void refreshInventory()} className="mt-2 rounded-lg border border-amber-200/20 px-3 py-1.5 text-[10px] text-amber-100">بررسی دوبارهٔ نودها</button></div></div>
             </section>
           </div>
 
