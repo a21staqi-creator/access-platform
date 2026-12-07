@@ -43,6 +43,7 @@ export const WORKERS_ENDPOINTS = {
   adminInfrastructure: '/api/v1/admin/infrastructure',
   adminNodes: '/api/v1/admin/nodes',
   adminServiceDrafts: '/api/v1/admin/service-drafts',
+  adminPasarGuardConnection: '/api/v1/admin/pasarguard/connection',
 } as const;
 
 export const ALLOWED_UPLOAD_MIME_TYPES = [
