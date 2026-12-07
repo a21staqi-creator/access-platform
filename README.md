@@ -69,7 +69,7 @@ access-platform/
 
 ## Infrastructure API Foundation
 
-The Worker now provides cookie-session login/me/logout, admin-only node registration and token rotation, authenticated read-only Agent heartbeats, live infrastructure inventory, and persisted idempotent Easy Builder drafts. The Easy Builder stores a draft in D1; it does not yet provision a live VPN service or client configuration.
+The Worker now provides cookie-session login/me/logout, admin-only node registration and token rotation, authenticated read-only Agent heartbeats, live infrastructure inventory, and persisted Easy Builder drafts. Draft idempotency keys are bound to a normalized payload hash; reusing a key with changed values is rejected. The Easy Builder stores a draft in D1; it does not yet provision a live VPN service or client configuration.
 
 ## Implemented Scope & Current Status
 
