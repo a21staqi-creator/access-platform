@@ -5,7 +5,7 @@ import { callWorkersApi, WORKERS_ENDPOINTS } from '../../services/apiClient';
 
 const engineOptions = [
   { id: 'auto', name: 'انتخاب هوشمند ACCESS', detail: 'پیشنهاد هسته بر اساس سازگاری نود', tag: 'پیشنهادی' },
-  { id: 'xray', name: 'Xray', detail: 'سازگاری اولیه با پنل فعلی در دست بررسی', tag: 'در حال اتصال' },
+  { id: 'xray', name: 'Xray', detail: 'آداپتور بومی ACCESS؛ فعلاً فقط کشف و اعتبارسنجی پیکربندی، بدون ساخت اشتراک واقعی', tag: 'در حال توسعه' },
   { id: 'sing-box', name: 'sing-box', detail: 'پلتفرم چندپروتکلی', tag: 'به‌زودی' },
   { id: 'wireguard', name: 'WireGuard', detail: 'VPN مستقل مبتنی بر Peer', tag: 'به‌زودی' },
   { id: 'openvpn', name: 'OpenVPN', detail: 'VPN مستقل با مدیریت گواهی', tag: 'به‌زودی' },
