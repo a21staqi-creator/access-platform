@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Check, CircleHelp, Clock3, Gauge, Layers3, LockKeyhole, PackagePlus, Server, ShieldCheck, Sparkles } from 'lucide-react';
 import { AdminShell } from './AdminShell';
+import { callWorkersApi, WORKERS_ENDPOINTS } from '../../services/apiClient';
 
 const engineOptions = [
   { id: 'auto', name: 'انتخاب هوشمند ACCESS', detail: 'پیشنهاد هسته بر اساس سازگاری نود', tag: 'پیشنهادی' },
@@ -9,6 +10,10 @@ const engineOptions = [
   { id: 'wireguard', name: 'WireGuard', detail: 'VPN مستقل مبتنی بر Peer', tag: 'به‌زودی' },
   { id: 'openvpn', name: 'OpenVPN', detail: 'VPN مستقل با مدیریت گواهی', tag: 'به‌زودی' },
   { id: 'hysteria2', name: 'Hysteria 2', detail: 'انتقال مبتنی بر QUIC', tag: 'به‌زودی' },
+  { id: 'shadowsocks', name: 'Shadowsocks', detail: 'پروتکل پراکسی مستقل', tag: 'به‌زودی' },
+  { id: 'tuic', name: 'TUIC', detail: 'انتقال مبتنی بر QUIC', tag: 'به‌زودی' },
+  { id: 'ipsec', name: 'strongSwan / IPsec', detail: 'VPN مبتنی بر IPsec', tag: 'به‌زودی' },
+  { id: 'openconnect', name: 'OpenConnect', detail: 'VPN مستقل', tag: 'به‌زودی' },
 ];
 
 const presets = [
@@ -26,6 +31,10 @@ export function AdminEasyBuilderPage() {
   const [days, setDays] = useState(30);
   const [devices, setDevices] = useState(2);
   const [review, setReview] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftMessage, setDraftMessage] = useState('');
+  const [draftId, setDraftId] = useState('');
+  const [idempotencyKey, setIdempotencyKey] = useState('');
 
   const selectedEngine = engineOptions.find((item) => item.id === engine) ?? engineOptions[0];
   const canPreview = serviceName.trim().length > 1 && volume > 0 && days > 0 && devices > 0;
@@ -45,6 +54,25 @@ export function AdminEasyBuilderPage() {
       setDays(item.days);
       setDevices(item.devices);
     }
+  }
+
+  async function saveDraft() {
+    if (!review || !canPreview) return;
+    setSavingDraft(true);
+    setDraftMessage('');
+    const key = idempotencyKey || crypto.randomUUID();
+    setIdempotencyKey(key);
+    const result = await callWorkersApi<{ id: string; state: string; message?: string }>(
+      WORKERS_ENDPOINTS.adminServiceDrafts,
+      { method: 'POST', body: { name: serviceName.trim(), engineId: engine, trafficLimitGb: volume, validityDays: days, deviceLimit: devices, idempotencyKey: key } },
+    );
+    if (result.ok && result.data) {
+      setDraftId(result.data.id);
+      setDraftMessage(result.data.message ?? 'پیش‌نویس در پایگاه داده ذخیره شد.');
+    } else {
+      setDraftMessage(result.error ?? 'ذخیره پیش‌نویس انجام نشد.');
+    }
+    setSavingDraft(false);
   }
 
   return (
@@ -122,7 +150,12 @@ export function AdminEasyBuilderPage() {
                 {summary.map((item) => <div key={item.label} className="flex items-start justify-between gap-3 border-b border-white/[0.06] pb-2.5 text-[11px]"><span className="text-[#8290A3]">{item.label}</span><span className="max-w-[58%] text-left font-medium text-[#E4EAF2]">{item.value}</span></div>)}
               </div>
               <button type="button" disabled={!canPreview} onClick={() => setReview(true)} className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#C6F432] px-4 text-xs font-bold text-[#070A0D] transition hover:bg-[#D5FA5B] disabled:cursor-not-allowed disabled:opacity-40">بازبینی تنظیمات <ArrowLeft className="h-4 w-4" /></button>
-              {review && <div className="mt-4 rounded-xl border border-[#C6F432]/20 bg-[#C6F432]/[0.055] p-3"><p className="flex items-center gap-2 text-xs font-semibold text-[#DDF69A]"><Check className="h-4 w-4" /> پیش‌نویس آماده بازبینی است</p><p className="mt-2 text-[10px] leading-5 text-[#A7B2C0]">پس از اتصال نود و تأیید آداپتور، امکان ساخت واقعی از همین مرحله فعال می‌شود.</p></div>}
+              {review && <div className="mt-4 space-y-3 rounded-xl border border-[#C6F432]/20 bg-[#C6F432]/[0.055] p-3">
+                <p className="flex items-center gap-2 text-xs font-semibold text-[#DDF69A]"><Check className="h-4 w-4" /> تنظیمات آماده ذخیره پیش‌نویس است</p>
+                <p className="text-[10px] leading-5 text-[#A7B2C0]">این عملیات فقط یک پیش‌نویس در D1 ذخیره می‌کند؛ اشتراک یا کانفیگ VPN ایجاد نمی‌شود تا نود و آداپتور واقعی تأیید شوند.</p>
+                <button type="button" onClick={() => void saveDraft()} disabled={savingDraft} className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#C6F432]/30 bg-[#C6F432]/10 px-3 text-xs font-bold text-[#DDF69A] disabled:opacity-50">{savingDraft ? 'در حال ذخیره…' : 'ذخیره پیش‌نویس در ACCESS'}</button>
+                {draftMessage && <p className="break-all text-[10px] leading-5 text-[#C6D3E1]">{draftMessage}{draftId ? ' · شناسه: '+draftId : ''}</p>}
+              </div>}
             </section>
             <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 text-[10px] leading-6 text-[#8491A4]"><Clock3 className="mb-2 h-4 w-4 text-[#C6F432]" />زمان ساخت واقعی به وضعیت نود، هسته و تأیید سلامت وابسته است.</div>
             <div className="flex items-center gap-2 px-1 text-[10px] text-[#718096]"><LockKeyhole className="h-3.5 w-3.5" />کلیدها و اطلاعات حساس در رابط کاربری نمایش داده نمی‌شوند.</div>
