@@ -56,7 +56,7 @@ if ! getent group access-agent >/dev/null 2>&1; then
 fi
 if ! id access-agent >/dev/null 2>&1; then
   useradd --system --gid access-agent --home-dir /nonexistent --shell /usr/sbin/nologin access-agent
-elif ! id -nG access-agent | tr ' ' '\\n' | grep -qx access-agent; then
+elif ! id -nG access-agent | grep -qw access-agent; then
   usermod -a -G access-agent access-agent
 fi
 
