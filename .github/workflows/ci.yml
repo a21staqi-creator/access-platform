@@ -27,7 +27,7 @@ jobs:
         run: npm run lint
 
       - name: Check Node Agent and bootstrap script syntax
-        run: bash -n scripts/install-readonly-agent.sh && node --check agent/agent.mjs && node --check agent/providers/xray.mjs && node --check agent/providers/sing-box.mjs && node --check scripts/hash-admin-password.mjs && node --check scripts/check-release-config.mjs
+        run: bash -n scripts/install-readonly-agent.sh && node --check agent/agent.mjs && node --check agent/providers/xray.mjs && node --check agent/providers/sing-box.mjs && node --check scripts/hash-admin-password.mjs && node --check scripts/bootstrap-admin.mjs && node --check scripts/check-release-config.mjs
 
       - name: Test read-only provider config validators
         run: node --test agent/providers/*.test.mjs
