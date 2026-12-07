@@ -73,7 +73,7 @@ The repository now includes a first executable Worker foundation:
 - Cookie-based login/session lookup/logout using PBKDF2 password verification and a D1-backed session table.
 - Administrator-only node registration and one-time enrollment-token rotation.
 - Read-only Agent heartbeat ingestion with bounded engine inventory and host metrics.
-- D1 migrations for the original application schema, node inventory and login throttling.
+- D1 migrations for the application schema, node inventory, login throttling and persisted Easy Builder drafts.
 - A visual infrastructure page that requests real inventory from the Worker and reports API failures instead of inventing online state.
 
 The read-only Linux Agent is in `agent/`. It reports installed binaries, allowlisted service state and basic resource metrics. It does not accept remote commands or alter VPN services.
