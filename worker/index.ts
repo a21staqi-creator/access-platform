@@ -172,9 +172,18 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
     !!item && typeof item === 'object' && ENGINE_IDS.has(String((item as Record<string, unknown>).engineId)));
   if (engines.length !== body.engines.length) return json({ error: 'شناسه یکی از هسته‌ها پشتیبانی نمی‌شود.' }, 400);
 
-  const now = new Date().toISOString();
+  const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+  const receivedAt = new Date().toISOString();
   await env.DB.prepare("UPDATE infra_nodes SET hostname=?,os_name=?,agent_version=?,status='online',last_seen_at=?,updated_at=datetime('now') WHERE id=?")
     .bind(safeText(body.hostname, 180), safeText(body.osName, 120), safeText(body.agentVersion, 40), now, nodeId).run();
+  const observedIds = engines.map((engine) => String(engine.engineId));
+  if (observedIds.length === 0) {
+    await env.DB.prepare('DELETE FROM infra_engine_inventory WHERE node_id=?').bind(nodeId).run();
+  } else {
+    const placeholders = observedIds.map(() => '?').join(',');
+    await env.DB.prepare('DELETE FROM infra_engine_inventory WHERE node_id=? AND engine_id NOT IN (' + placeholders + ')')
+      .bind(nodeId, ...observedIds).run();
+  }
   if (engines.length === 0) {
     await env.DB.prepare('DELETE FROM infra_engine_inventory WHERE node_id=?').bind(nodeId).run();
   } else {
@@ -210,7 +219,8 @@ async function handleHeartbeat(request: Request, env: Env, nodeId: string): Prom
     numberOrNull(metrics.uptimeSeconds, 0, 1e12),
   ).run();
   await env.DB.prepare('UPDATE infra_node_credentials SET last_used_at=datetime(\'now\') WHERE node_id=? AND revoked_at IS NULL').bind(nodeId).run();
-  return json({ data: { accepted: true, receivedAt: now } });
+  await env.DB.prepare("DELETE FROM infra_node_metrics WHERE node_id=? AND observed_at < datetime('now','-30 days')").bind(nodeId).run();
+  return json({ data: { accepted: true, receivedAt } });
 }
 
 async function handleAdmin(request: Request, env: Env, path: string): Promise<Response> {
