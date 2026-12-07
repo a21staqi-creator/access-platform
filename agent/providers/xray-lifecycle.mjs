@@ -116,6 +116,10 @@ export async function provisionXrayVlessUser({
     return { state: 'invalid-settings' };
   }
 
+  const existing = await inspectXrayVlessUser({ binaryPath, apiAddress: address, inboundTag: tag, serviceId, runCommand });
+  if (existing.state === 'present') return { state: 'already-present', email };
+  if (existing.state !== 'absent') return { state: existing.state, email };
+
   let directory;
   try {
     directory = await temp.mkdtemp(path.join(os.tmpdir(), 'access-xray-'));
@@ -159,9 +163,13 @@ export async function revokeXrayVlessUser({
   } catch {
     return { state: 'invalid-settings' };
   }
+  const existing = await inspectXrayVlessUser({ binaryPath, apiAddress: address, inboundTag: tag, serviceId, runCommand });
+  if (existing.state === 'absent') return { state: 'already-absent', email };
+  if (existing.state !== 'present') return { state: existing.state, email };
   try {
     await runCommand(binaryPath, ['api', 'rmu', `--server=${address}`, `-tag=${tag}`, email], 8000);
-    return { state: 'applied', email };
+    const confirmed = await inspectXrayVlessUser({ binaryPath, apiAddress: address, inboundTag: tag, serviceId, runCommand });
+    return confirmed.state === 'absent' ? { state: 'applied', email } : { state: 'verification-failed', email };
   } catch {
     return { state: 'provider-error' };
   }
