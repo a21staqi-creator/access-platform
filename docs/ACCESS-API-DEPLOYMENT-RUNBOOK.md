@@ -95,7 +95,7 @@ The frontend API base URL must be configured explicitly with `VITE_API_BASE_URL`
 1. An authenticated administrator creates a node with `POST /api/v1/admin/nodes`.
 2. The API returns a random enrollment token exactly once. Store it as a server-side Agent secret; never commit it or put it in a frontend variable.
 3. Agent sends `POST /api/v1/agent/nodes/{nodeId}/heartbeat` with `Authorization: Bearer <token>`.
-4. The JSON body contains hostname, OS name, Agent version, detected engine records and bounded resource metrics.
+4. The JSON body contains hostname, OS name, Agent version, detected engine records and bounded resource metrics. For Xray, the Agent also runs the provider's native read-only `xray run -test -config` validation against one of two fixed conventional config paths. It reports only a coarse result capability (valid, invalid, or config-not-found); it never uploads config contents or raw diagnostics. This check does not create, change, reload or restart the Xray service.
 5. Only inventory and telemetry are accepted. There is no remote shell, install, restart, firewall or configuration mutation endpoint.
 
 Example heartbeat body:
@@ -126,11 +126,11 @@ Example heartbeat body:
 
 The example is a contract illustration, not evidence that an engine is installed. Agent implementation, signed update distribution, service supervision, deployment hardening, monitoring retention and security review remain required before production use.
 
-The Agent implementation and systemd example are in `agent/`. It uses a fixed allowlist of binary/service probes and sends no configuration files, client records, private keys or traffic destination data. The example systemd unit is hardened for a read-only service. Review its privilege and filesystem requirements for your distribution before enabling it. The Agent is an initial inventory foundation, not a fully audited production daemon.
+The Agent implementation and systemd example are in `agent/`. It uses a fixed allowlist of binary/service probes and sends no configuration files, client records, private keys or traffic destination data. The Xray config check is read-only and uses fixed paths in `agent/providers/xray.mjs`; its tests run in CI. The example systemd unit is hardened for a read-only service. Review its privilege and filesystem requirements for your distribution before enabling it. The Agent is an initial inventory foundation, not a fully audited production daemon.
 
 ## Current limitations
 - The repository includes a Node.js Agent script and a hardened systemd example; it is not a compiled standalone binary. Install Node.js 20+ and review the service permissions before enabling it.
-- Node status becomes stale/offline based on heartbeat age. Metrics currently need an explicit retention/cleanup policy before long-term production use.
+- Node status becomes stale/offline based on heartbeat age. Old node metrics are pruned during heartbeat processing after 30 days; production deployments still need monitoring, backups and retention verification.
 - Provider adapters and actual subscription lifecycle operations are not implemented.
 - No payment provider, Telegram bot secret vault, registration email delivery or password-reset mailer is configured.
 - The API has not been deployed or tested against a live D1 database in this change.
