@@ -4,6 +4,8 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.
 
 export const WORKERS_ENDPOINTS = {
   // Public catalog & intake
+  vpnPlans: '/api/v1/vpn/plans',
+  vpnOrders: '/api/v1/vpn/orders',
   services: '/api/v1/services',
   portfolio: '/api/v1/portfolio',
   projectRequests: '/api/v1/project-requests',
