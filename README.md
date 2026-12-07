@@ -12,7 +12,7 @@
 - **Styling**: Tailwind CSS v4 (`@tailwindcss/vite`) with custom obsidian/navy/metallic-silver/neon-lime (`#C6F432`) design tokens
 - **Routing**: `react-router-dom` organized across public pages and workspace dashboards
 - **Typography**: `Vazirmatn` (Persian UI), `Outfit` (Display brand marks), `JetBrains Mono` (Tabular metrics & identifiers)
-- **Backend foundation**: Cloudflare Worker (`worker/index.ts`) + Cloudflare D1 migrations (`migrations/`) + read-only Linux Node Agent (`agent/`)
+- **Backend foundation**: Cloudflare Worker (`worker/index.ts`) + Cloudflare D1 migrations (`migrations/`) + read-only Linux Node Agent (`agent/`) with native, read-only Xray and sing-box config validation
 
 ---
 
