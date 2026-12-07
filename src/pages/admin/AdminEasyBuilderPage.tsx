@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, CircleHelp, Clock3, Gauge, Layers3, LockKeyhole, PackagePlus, Server, ShieldCheck, Sparkles } from 'lucide-react';
 import { AdminShell } from './AdminShell';
 import { callWorkersApi, WORKERS_ENDPOINTS } from '../../services/apiClient';
@@ -23,6 +23,17 @@ const presets = [
   { id: 'custom', title: 'سفارشی', volume: 0, days: 0, devices: 1, description: 'تنظیم دستی' },
 ];
 
+interface SavedDraft {
+  id: string;
+  name: string;
+  engine_id: string;
+  traffic_limit_gb: number;
+  validity_days: number;
+  device_limit: number;
+  state: string;
+  created_at: string;
+}
+
 export function AdminEasyBuilderPage() {
   const [serviceName, setServiceName] = useState('اشتراک جدید');
   const [engine, setEngine] = useState('auto');
@@ -35,6 +46,18 @@ export function AdminEasyBuilderPage() {
   const [draftMessage, setDraftMessage] = useState('');
   const [draftId, setDraftId] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState('');
+  const [savedDrafts, setSavedDrafts] = useState<SavedDraft[]>([]);
+  const [draftsLoading, setDraftsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    callWorkersApi<{ drafts: SavedDraft[] }>(WORKERS_ENDPOINTS.adminServiceDrafts, { method: 'GET' })
+      .then((result) => {
+        if (active && result.ok && result.data) setSavedDrafts(result.data.drafts ?? []);
+      })
+      .finally(() => { if (active) setDraftsLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const selectedEngine = engineOptions.find((item) => item.id === engine) ?? engineOptions[0];
   const canPreview = serviceName.trim().length > 1 && volume > 0 && days > 0 && devices > 0;
@@ -75,6 +98,8 @@ export function AdminEasyBuilderPage() {
     if (result.ok && result.data) {
       setDraftId(result.data.id);
       setDraftMessage(result.data.message ?? 'پیش‌نویس در پایگاه داده ذخیره شد.');
+      const refreshed = await callWorkersApi<{ drafts: SavedDraft[] }>(WORKERS_ENDPOINTS.adminServiceDrafts, { method: 'GET' });
+      if (refreshed.ok && refreshed.data) setSavedDrafts(refreshed.data.drafts ?? []);
     } else {
       setDraftMessage(result.error ?? 'ذخیره پیش‌نویس انجام نشد.');
     }
@@ -162,6 +187,10 @@ export function AdminEasyBuilderPage() {
                 <button type="button" onClick={() => void saveDraft()} disabled={savingDraft} className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#C6F432]/30 bg-[#C6F432]/10 px-3 text-xs font-bold text-[#DDF69A] disabled:opacity-50">{savingDraft ? 'در حال ذخیره…' : 'ذخیره پیش‌نویس در ACCESS'}</button>
                 {draftMessage && <p className="break-all text-[10px] leading-5 text-[#C6D3E1]">{draftMessage}{draftId ? ' · شناسه: '+draftId : ''}</p>}
               </div>}
+            </section>
+            <section className="rounded-xl border border-white/[0.08] bg-[#0A101A]/85 p-4">
+              <div className="flex items-center justify-between gap-2"><h3 className="text-xs font-bold text-white">پیش‌نویس‌های اخیر</h3><span className="text-[9px] text-[#7F8CA0]">{savedDrafts.length} مورد</span></div>
+              {draftsLoading ? <p className="mt-3 text-[10px] text-[#7F8CA0]">در حال دریافت…</p> : savedDrafts.length === 0 ? <p className="mt-3 text-[10px] leading-5 text-[#7F8CA0]">پیش‌نویس ذخیره‌شده‌ای وجود ندارد.</p> : <div className="mt-3 space-y-2">{savedDrafts.slice(0, 6).map((draft) => <div key={draft.id} className="rounded-lg border border-white/[0.06] bg-black/20 p-2.5"><div className="flex items-center justify-between gap-2"><span className="truncate text-[10px] font-semibold text-[#DCE5EF]">{draft.name}</span><span className="text-[9px] text-[#C6F432]">پیش‌نویس</span></div><p className="mt-1 text-[9px] text-[#8290A3]">{draft.traffic_limit_gb} GB · {draft.validity_days} روز · {draft.device_limit} دستگاه</p><p className="mt-1 text-[9px] text-[#66758A]">{new Date(draft.created_at.replace(' ', 'T') + 'Z').toLocaleString('fa-IR')}</p></div>)}</div>}
             </section>
             <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 text-[10px] leading-6 text-[#8491A4]"><Clock3 className="mb-2 h-4 w-4 text-[#C6F432]" />زمان ساخت واقعی به وضعیت نود، هسته و تأیید سلامت وابسته است.</div>
             <div className="flex items-center gap-2 px-1 text-[10px] text-[#718096]"><LockKeyhole className="h-3.5 w-3.5" />کلیدها و اطلاعات حساس در رابط کاربری نمایش داده نمی‌شوند.</div>
