@@ -76,10 +76,10 @@ A provider is production-enabled only after integration tests on a disposable no
 - Keep secrets out of D1 plaintext, browser state, logs, URLs and Git.
 
 ### Phase 3 — Real infrastructure lifecycle
-- Preserve the existing PasarGuard installation.
-- Start with read-only node inventory and verified provider discovery.
-- Implement and test the first compatible Xray/PasarGuard adapter against the actual installed version.
-- Only then add provider-specific adapters individually; do not install every engine on a constrained VPS.
+- ACCESS owns its provider lifecycle and has no runtime dependency on PasarGuard or any external VPN panel.
+- Start with read-only node inventory and verified provider discovery through the ACCESS Node Agent.
+- Implement a native Xray adapter first, with pinned versions, explicit capability checks and integration tests.
+- Implement sing-box as a separate native adapter after the Xray lifecycle is proven; add other providers individually. Do not install every engine on a constrained VPS.
 - Require backup, explicit approval, staged plan, post-change verification and rollback.
 
 ### Phase 4 — Commerce and customer delivery
