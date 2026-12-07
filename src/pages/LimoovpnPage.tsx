@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowUpLeft, CheckCircle2, Clock3, LoaderCircle, ShieldCheck, Wifi } from 'lucide-react';
 import { callWorkersApi, WORKERS_ENDPOINTS } from '../services/apiClient';
 
@@ -34,7 +34,7 @@ export function LimoovpnPage() {
 
   const chosen = useMemo(() => plans.find((plan) => plan.id === selected), [plans, selected]);
 
-  async function submitOrder(event: React.FormEvent<HTMLFormElement>) {
+  async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!chosen || submitting) return;
     setSubmitting(true);
