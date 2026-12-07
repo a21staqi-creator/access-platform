@@ -114,6 +114,9 @@ const CustomerPreferencesPage = lazy(() =>
 );
 
 // Administration Pages (Code-Split)
+const AdminInfrastructurePage = lazy(() =>
+  import('./pages/admin/AdminInfrastructurePage').then((m) => ({ default: m.AdminInfrastructurePage }))
+);
 const AdminOverviewPage = lazy(() =>
   import('./pages/admin/AdminOverviewPage').then((m) => ({
     default: m.AdminOverviewPage,
@@ -346,6 +349,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={[UserRole.ADMIN]}>
                     <AdminOverviewPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/infrastructure"
+                element={
+                  <ProtectedRoute allowedRoles={[UserRole.ADMIN]}>
+                    <AdminInfrastructurePage />
                   </ProtectedRoute>
                 }
               />
