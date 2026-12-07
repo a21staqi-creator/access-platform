@@ -54,6 +54,36 @@ jobs:
           missing = expected - actual
           if missing:
               raise SystemExit(f'Missing tables after migrations: {sorted(missing)}')
+          draft_columns = {row[1] for row in connection.execute('PRAGMA table_info(vpn_service_drafts)')}
+          if 'request_hash' not in draft_columns:
+              raise SystemExit('vpn_service_drafts.request_hash is missing')
+          connection.execute(
+              "INSERT INTO users(id,full_name,email,password_hash) VALUES(?,?,?,?)",
+              ('ci-admin', 'CI Admin', 'ci-admin@example.invalid', 'not-used')
+          )
+          insert_draft = """
+              INSERT INTO vpn_service_drafts(
+                  id,created_by,name,engine_id,traffic_limit_gb,validity_days,
+                  device_limit,idempotency_key,request_hash
+              ) VALUES(?,?,?,?,?,?,?,?,?)
+              ON CONFLICT(created_by,idempotency_key) DO NOTHING
+          """
+          payload = ('draft-a', 'ci-admin', 'CI Draft', 'xray', 100, 30, 2, 'ci-idempotency-key-0001', 'hash-a')
+          connection.execute(insert_draft, payload)
+          connection.execute(insert_draft, ('draft-b', 'ci-admin', 'CI Draft', 'xray', 100, 30, 2, 'ci-idempotency-key-0001', 'hash-a'))
+          stored = connection.execute(
+              'SELECT id,request_hash FROM vpn_service_drafts WHERE created_by=? AND idempotency_key=?',
+              ('ci-admin', 'ci-idempotency-key-0001')
+          ).fetchone()
+          if stored != ('draft-a', 'hash-a'):
+              raise SystemExit(f'Idempotent retry did not return the original draft: {stored}')
+          connection.execute(insert_draft, ('draft-c', 'ci-admin', 'Changed Draft', 'xray', 100, 30, 2, 'ci-idempotency-key-0001', 'hash-b'))
+          changed = connection.execute(
+              'SELECT request_hash FROM vpn_service_drafts WHERE created_by=? AND idempotency_key=?',
+              ('ci-admin', 'ci-idempotency-key-0001')
+          ).fetchone()
+          if changed != ('hash-a',):
+              raise SystemExit('Changed payload unexpectedly replaced the original idempotent draft')
           violations = connection.execute('PRAGMA foreign_key_check').fetchall()
           if violations:
               raise SystemExit(f'Foreign key violations: {violations[:10]}')
