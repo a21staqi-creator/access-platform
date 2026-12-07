@@ -4,10 +4,10 @@ compatibility_date = "2026-12-07"
 workers_dev = true
 
 [vars]
-FRONTEND_ORIGINS = "https://access-platform-5fq.pages.dev,http://localhost:3000"
+FRONTEND_ORIGINS = "https://access-platform-5fq.pages.dev"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "access-platform-db"
-database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+database_name = "access-control-center-db"
+database_id = "95042702-b61c-44f6-b36c-c31ac72beb96"
 migrations_dir = "migrations"
