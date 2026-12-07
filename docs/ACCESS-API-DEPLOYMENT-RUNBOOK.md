@@ -3,7 +3,7 @@
 ## Components
 - Worker entry: `worker/index.ts`
 - D1 binding: `DB`
-- D1 migrations: `migrations/0001_init.sql`, `0002_infrastructure.sql`, `0003_auth_rate_limit.sql`, `0004_vpn_service_drafts.sql`, `0004_vpn_service_drafts.sql`
+- D1 migrations: `migrations/0001_init.sql`, `0002_infrastructure.sql`, `0003_auth_rate_limit.sql`, `0004_vpn_service_drafts.sql`
 - Worker config: `wrangler.toml`
 
 The API currently provides health, cookie-session login/me/logout, administrator-only node inventory and node enrollment-token issuance/rotation, plus an authenticated Agent heartbeat endpoint. Public registration intentionally returns 503 until a real email delivery and verification flow is configured.
