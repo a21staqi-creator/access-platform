@@ -1,36 +1,34 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { ArrowUpLeft, CheckCircle2, Clock3, LoaderCircle, ShieldCheck, Wifi } from 'lucide-react';
 import { callWorkersApi, WORKERS_ENDPOINTS } from '../services/apiClient';
 
 type Plan = { id: string; gb: number; price: number };
-type PlansResponse = { plans: Plan[] };
 type OrderResponse = { orderId: string; message: string };
+
+const OFFICIAL_PLANS: Plan[] = [
+  { id: 'vpn10', gb: 10, price: 40000 },
+  { id: 'vpn20', gb: 20, price: 75000 },
+  { id: 'vpn30', gb: 30, price: 110000 },
+  { id: 'vpn50', gb: 50, price: 180000 },
+  { id: 'vpn100', gb: 100, price: 350000 },
+  { id: 'vpn200', gb: 200, price: 680000 },
+  { id: 'vpn300', gb: 300, price: 990000 },
+  { id: 'vpn400', gb: 400, price: 1280000 },
+];
 
 const money = (value: number) => new Intl.NumberFormat('fa-IR').format(value);
 
 export function LimoovpnPage() {
-  const [plans, setPlans] = useState<Plan[]>([]);
+  const plans = OFFICIAL_PLANS;
   const [selected, setSelected] = useState('vpn50');
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [phone, setPhone] = useState('');
   const [note, setNote] = useState('');
-  const [loadingPlans, setLoadingPlans] = useState(true);
+  const loadingPlans = false;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState<OrderResponse | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    callWorkersApi<PlansResponse>(WORKERS_ENDPOINTS.vpnPlans, { method: 'GET' })
-      .then((result) => {
-        if (!active) return;
-        if (result.ok && result.data?.plans?.length) setPlans(result.data.plans);
-        else setError(result.error || 'دریافت بسته‌ها ناموفق بود.');
-      })
-      .finally(() => { if (active) setLoadingPlans(false); });
-    return () => { active = false; };
-  }, []);
 
   const chosen = useMemo(() => plans.find((plan) => plan.id === selected), [plans, selected]);
 
