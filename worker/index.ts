@@ -406,7 +406,8 @@ export default {
     const cors = corsHeaders(request, env);
     const origin = request.headers.get('Origin');
     const allowedOrigins = env.FRONTEND_ORIGINS.split(',').map((value) => value.trim()).filter(Boolean);
-    if (origin && !allowedOrigins.includes(origin)) return json({ error: 'مبدأ درخواست مجاز نیست.' }, 403);
+    const isSameOriginAdminReview = url.pathname === '/api/v1/vpn/admin-review' && origin === url.origin;
+    if (origin && !allowedOrigins.includes(origin) && !isSameOriginAdminReview) return json({ error: 'مبدأ درخواست مجاز نیست.' }, 403);
     // Cookie-authenticated state changes must carry an exact allow-listed browser Origin.
     // The Agent heartbeat uses bearer credentials and is intentionally handled separately.
     const isCookieMutation = request.method !== 'GET' && request.method !== 'HEAD' &&
