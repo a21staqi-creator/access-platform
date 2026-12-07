@@ -51,8 +51,13 @@ fi
 [[ "$INTERVAL" =~ ^[0-9]+$ ]] || fail "ACCESS_AGENT_INTERVAL_MS must be an integer."
 (( INTERVAL >= 30000 && INTERVAL <= 600000 )) || fail "Heartbeat interval must be between 30000 and 600000 milliseconds."
 
+if ! getent group access-agent >/dev/null 2>&1; then
+  groupadd --system access-agent
+fi
 if ! id access-agent >/dev/null 2>&1; then
-  useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin access-agent
+  useradd --system --gid access-agent --home-dir /nonexistent --shell /usr/sbin/nologin access-agent
+elif ! id -nG access-agent | tr ' ' '\\n' | grep -qx access-agent; then
+  usermod -a -G access-agent access-agent
 fi
 
 TMP_DIR="$(mktemp -d)"
