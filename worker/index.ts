@@ -215,7 +215,8 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     let response: Response;
     try {
-      const authResponse = await handleAuth(request, env, url.pathname);\n      if (authResponse) { response = authResponse; } else {\n      const heartbeat = url.pathname.match(/^\/api\/v1\/agent\/nodes\/([a-f0-9-]+)\/heartbeat$/i);
+      const authResponse = await handleAuth(request, env, url.pathname);
+      if (authResponse) { response = authResponse; } else {\n      const heartbeat = url.pathname.match(/^\/api\/v1\/agent\/nodes\/([a-f0-9-]+)\/heartbeat$/i);
       if (heartbeat && request.method === 'POST') {
         response = await handleAgentHeartbeat(request, env, heartbeat[1]);
       } else if (url.pathname.startsWith('/api/v1/admin/')) {
@@ -225,7 +226,8 @@ export default {
       } else {
         response = json({ error: 'مسیر پیدا نشد.' }, 404);
       }
-      }\n    } catch {
+      }
+    } catch {
       response = json({ error: 'خطای داخلی سرویس. شناسه پیگیری را با پشتیبانی در میان بگذارید.' }, 500);
     }
     cors.forEach((value, key) => response.headers.set(key, value));
