@@ -38,7 +38,7 @@ const ProjectDetailPage = lazy(() =>
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
-const ProjectRequestPage = lazy(() =>
+const LimoovpnPage = lazy(() =>\n  import('./pages/LimoovpnPage').then((m) => ({ default: m.LimoovpnPage }))\n);\nconst ProjectRequestPage = lazy(() =>
   import('./pages/ProjectRequestPage').then((m) => ({ default: m.ProjectRequestPage }))
 );
 const LoginPage = lazy(() =>
@@ -238,7 +238,7 @@ export default function App() {
               <Route path="/portfolio" element={<PublicLayout><PortfolioPage /></PublicLayout>} />
               <Route path="/portfolio/:slug" element={<PublicLayout><ProjectDetailPage /></PublicLayout>} />
               <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
-              <Route path="/request" element={<PublicLayout><ProjectRequestPage /></PublicLayout>} />
+              <Route path="/request" element={<PublicLayout><ProjectRequestPage /></PublicLayout>} />\n              <Route path="/limoovpn" element={<PublicLayout><LimoovpnPage /></PublicLayout>} />
 
               {/* Authentication Routes */}
               <Route path="/login" element={<PublicLayout><LoginPage /></PublicLayout>} />
